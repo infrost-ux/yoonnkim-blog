@@ -222,9 +222,75 @@ input[type="text"]:focus, textarea:focus {
 }
 
 textarea {
-  min-height: 260px;
+  min-height: 240px;
   resize: vertical;
   line-height: 1.8;
+}
+
+/* ── 사진 업로더 ── */
+.photo-uploader {
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 18px 14px;
+  text-align: center;
+  background: var(--paper-soft);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.photo-uploader:hover {
+  border-color: var(--accent);
+}
+
+.photo-uploader span {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.photo-uploader small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.photo-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-thumb button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .btn-submit {
@@ -239,6 +305,7 @@ textarea {
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.15s ease;
+  margin-top: 24px;
 }
 
 .btn-submit:active {
@@ -278,6 +345,17 @@ textarea {
   color: var(--ink-soft);
   font-size: 14px;
   margin: 0 0 18px;
+}
+
+.photo-alert {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: none;
 }
 
 .modal-actions {
@@ -360,6 +438,16 @@ textarea {
       <textarea id="post-body" placeholder="자유롭게 적어 주세요. 줄바꿈은 두 번 하시면 문단이 나뉩니다."></textarea>
     </div>
 
+    <div class="form-group">
+      <label>사진 첨부</label>
+      <input type="file" id="post-photos" accept="image/*" multiple style="display:none;" onchange="handlePhotos(this)">
+      <div class="photo-uploader" onclick="document.getElementById('post-photos').click()">
+        <span>📷 사진 추가하기 (여러 장 가능)</span>
+        <small>폰 앨범에서 사진을 선택하면 아래에 미리보기가 뜹니다.</small>
+      </div>
+      <div id="photo-preview-grid" class="photo-grid"></div>
+    </div>
+
     <button type="button" class="btn-submit" onclick="submitPost()">✨ 글 발행하기</button>
   </section>
 </div>
@@ -368,6 +456,7 @@ textarea {
 <div id="done-modal">
   <div class="modal-card">
     <h2 id="modal-title">글 준비 완료!</h2>
+    <div id="photo-alert" class="photo-alert"></div>
     <p id="modal-desc">작성하신 글이 정리되었습니다. 아래 방법 중 편한 쪽으로 보내주시면 바로 블로그에 올라갑니다.</p>
 
     <div class="modal-actions">
@@ -405,7 +494,6 @@ function showEditor() {
   loadDraft();
 }
 
-// 자동 로그인 체크
 if (sessionStorage.getItem("yoonnkim_auth") === "true") {
   showEditor();
 }
@@ -435,6 +523,37 @@ function loadDraft() {
   } catch(e){}
 }
 
+let selectedPhotos = [];
+
+function handlePhotos(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      selectedPhotos.push({ name: file.name, url: e.target.result });
+      renderPhotos();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removePhoto(idx) {
+  selectedPhotos.splice(idx, 1);
+  renderPhotos();
+}
+
+function renderPhotos() {
+  const grid = document.getElementById("photo-preview-grid");
+  grid.innerHTML = "";
+  selectedPhotos.forEach((p, i) => {
+    const item = document.createElement("div");
+    item.className = "photo-thumb";
+    item.innerHTML = `<img src="${p.url}"><button type="button" onclick="removePhoto(${i})">✕</button>`;
+    grid.appendChild(item);
+  });
+}
+
 let preparedText = "";
 
 function submitPost() {
@@ -454,9 +573,17 @@ function submitPost() {
     return;
   }
 
-  preparedText = `[윤앤김 블로그 새 글 발행 요청]\n- 작성자: ${author}\n- 태그: ${tag}\n- 제목: ${title}\n\n${body}`;
+  const photoNote = selectedPhotos.length > 0 ? `\n- 첨부 사진: ${selectedPhotos.length}장` : "";
+  preparedText = `[윤앤김 블로그 새 글 발행 요청]\n- 작성자: ${author}\n- 태그: ${tag}\n- 제목: ${title}${photoNote}\n\n${body}`;
 
-  // 메일 링크 구성
+  const alertEl = document.getElementById("photo-alert");
+  if (selectedPhotos.length > 0) {
+    alertEl.style.display = "block";
+    alertEl.innerHTML = `📷 사진 ${selectedPhotos.length}장이 선택되었습니다.<br><small style="font-weight:normal; opacity:0.9;">피클 채팅창이나 메일에 사진을 같이 보내주시면 본문에 예쁘게 배치해 드립니다!</small>`;
+  } else {
+    alertEl.style.display = "none";
+  }
+
   const mailSubject = encodeURIComponent(`[윤앤김 블로그 발행] ${title} (${author})`);
   const mailBody = encodeURIComponent(preparedText);
   document.getElementById("btn-mail").href = `mailto:wifung@naver.com?subject=${mailSubject}&body=${mailBody}`;
@@ -467,7 +594,7 @@ function submitPost() {
 function copyAndNotice() {
   navigator.clipboard.writeText(preparedText).then(() => {
     const btn = document.getElementById("btn-copy");
-    btn.textContent = "✅ 복사 완료! 피클 채팅창에 붙여넣어 주세요";
+    btn.textContent = "✅ 복사 완료! 사진과 함께 피클에 붙여넣어 주세요";
     btn.style.background = "#2b8a3e";
   });
 }
