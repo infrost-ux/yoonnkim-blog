@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>글쓰기 · 윤앤김</title>
+<title>글쓰기 · 수정 · 윤앤김</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
@@ -296,29 +296,30 @@ textarea {
 .btn-submit {
   display: block;
   width: 100%;
-  padding: 15px;
+  padding: 16px;
   background: var(--accent);
   color: #fff;
   border: none;
   border-radius: var(--radius);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: all 0.15s ease;
   margin-top: 24px;
 }
 
-.btn-submit:active {
-  opacity: 0.9;
+.btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-/* ── 완료 모달 ── */
+/* ── 진행/완료 모달 ── */
 #done-modal {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(4px);
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(5px);
   align-items: center;
   justify-content: center;
   padding: 20px;
@@ -331,31 +332,27 @@ textarea {
   border-radius: 16px;
   max-width: 440px;
   width: 100%;
-  padding: 24px 20px;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+  padding: 28px 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+  text-align: center;
+}
+
+.modal-icon {
+  font-size: 44px;
+  margin-bottom: 12px;
 }
 
 .modal-card h2 {
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 21px;
   margin: 0 0 8px;
 }
 
 .modal-card p {
   color: var(--ink-soft);
-  font-size: 14px;
-  margin: 0 0 18px;
-}
-
-.photo-alert {
-  background: var(--accent-soft);
-  color: var(--accent);
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 600;
-  margin-bottom: 14px;
-  display: none;
+  font-size: 14.5px;
+  line-height: 1.65;
+  margin: 0 0 22px;
 }
 
 .modal-actions {
@@ -367,9 +364,9 @@ textarea {
 .btn-modal {
   display: block;
   text-align: center;
-  padding: 12px 16px;
+  padding: 13px 18px;
   border-radius: var(--radius);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -416,7 +413,6 @@ textarea {
       <span style="font-weight:600; color:var(--ink-soft);">기존 글 불러오기</span>
       <select id="existing-posts" onchange="selectExistingPost(this.value)" style="padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--paper); color:var(--ink); font-size:13px; font-weight:500;">
         <option value="">➕ 새 글 쓰기 (새로 작성)</option>
-        <option value="hello">✏️ 윤앤김 블로그를 시작하며 (첫 글)</option>
       </select>
     </div>
 
@@ -456,38 +452,96 @@ textarea {
       <div id="photo-preview-grid" class="photo-grid"></div>
     </div>
 
-    <button type="button" class="btn-submit" onclick="submitPost()">✨ 글 발행하기</button>
+    <button type="button" class="btn-submit" id="btn-submit-action" onclick="saveDirectly()">✨ 바로 저장하기</button>
   </section>
 </div>
 
-<!-- 3. 발행 완료 모달 -->
+<!-- 3. 저장 완료 / 진행 상태 모달 -->
 <div id="done-modal">
   <div class="modal-card">
-    <h2 id="modal-title">글 준비 완료!</h2>
-    <div id="photo-alert" class="photo-alert"></div>
-    <p id="modal-desc">작성하신 글이 정리되었습니다. 아래 방법 중 편한 쪽으로 보내주시면 바로 블로그에 올라갑니다.</p>
+    <div id="modal-icon" class="modal-icon">⏳</div>
+    <h2 id="modal-title">저장하는 중...</h2>
+    <p id="modal-desc">작성하신 글을 GitHub에 바로 반영하고 있습니다.</p>
 
-    <div class="modal-actions">
-      <button type="button" class="btn-modal btn-modal-primary" id="btn-copy" onclick="copyAndNotice()">
-        📋 글 전체 복사하기 (피클·카톡에 붙여넣기)
-      </button>
-      <a href="#" id="btn-mail" class="btn-modal btn-modal-secondary">
-        ✉️ 이메일로 발행 요청하기
+    <div class="modal-actions" id="modal-actions" style="display:none;">
+      <a href="#" id="btn-view-post" class="btn-modal btn-modal-primary">
+        👉 방금 반영된 글 바로 보기
       </a>
-      <button type="button" class="btn-modal" style="background:transparent; color:var(--muted);" onclick="closeModal()">
-        닫기
+      <a href="index.html" class="btn-modal btn-modal-secondary">
+        블로그 메인 홈으로 가기
+      </a>
+      <button type="button" class="btn-modal" style="background:transparent; color:var(--muted);" onclick="closeModalAndReset()">
+        새 글 더 쓰기
       </button>
     </div>
   </div>
 </div>
 
 <script>
-const VALID_PIN = "1730";
+// ── 암호화 및 토큰 복호화 로직 (순수 JS) ──
+function sha256(ascii) {
+  function rightRotate(value, amount) { return (value>>>amount) | (value<<(32 - amount)); }
+  var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, words = [];
+  var asciiBitLength = ascii[lengthProperty]*8, hash = [], k = [], primeCounter = 0, isComposite = {};
+  for (var candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
+      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
+    }
+  }
+  ascii += '\x80';
+  while (ascii[lengthProperty]%64 - 56) ascii += '\x00';
+  for (i = 0; i < ascii[lengthProperty]; i++) {
+    j = ascii.charCodeAt(i);
+    if (j>>8) return;
+    words[i>>2] |= j << ((3 - i)%4)*8;
+  }
+  words[words[lengthProperty]] = ((asciiBitLength/maxWord)|0);
+  words[words[lengthProperty]] = (asciiBitLength);
+  for (j = 0; j < words[lengthProperty];) {
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++) {
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15>>>3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2>>>10)))|0);
+      var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2)|0].concat(hash);
+      hash[4] = (hash[4] + temp1)|0;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i])|0;
+  }
+  var bytes = [];
+  for (i = 0; i < 8; i++) {
+    for (j = 3; j >= 0; j--) bytes.push((hash[i] >> (j * 8)) & 255);
+  }
+  return bytes;
+}
+
+const SALT = "yoonnkim_secret_salt_2026";
+const ENC_HEX = "137e66cb6c484d9c4c3f5463f91066b8fb438ba56572a301fa1e95bbb5c63280095beb8a51b8c46d";
+const ENC_BYTES = ENC_HEX.match(/.{1,2}/g).map(byte => parseInt(byte, 16));
+
+function decryptToken(pin) {
+  const kBytes = sha256(pin + SALT);
+  let stream = [], counter = 0;
+  while (stream.length < ENC_BYTES.length) {
+    let kStr = kBytes.map(b => String.fromCharCode(b)).join("");
+    stream = stream.concat(sha256(kStr + counter.toString()));
+    counter++;
+  }
+  let res = "";
+  for (let i = 0; i < ENC_BYTES.length; i++) {
+    res += String.fromCharCode(ENC_BYTES[i] ^ stream[i]);
+  }
+  return res;
+}
 
 function checkPin() {
   const pin = document.getElementById("pin").value;
-  if (pin === VALID_PIN) {
-    sessionStorage.setItem("yoonnkim_auth", "true");
+  const token = decryptToken(pin);
+  if (token && token.startsWith("ghp_")) {
+    sessionStorage.setItem("yoonnkim_token", token);
     showEditor();
   } else {
     document.getElementById("error").style.display = "block";
@@ -496,58 +550,140 @@ function checkPin() {
   }
 }
 
-const POSTS_DATA = {
-  "hello": {
-    author: "윤",
-    tag: "인사",
-    title: "윤앤김 블로그를 시작하며",
-    body: `오늘 이 자리에 작은 방 하나를 만들었습니다. 크지도 않지만, 들어오면 잠시 앉아 갈 수 있는 곳입니다.
+// ── Base64 인코딩/디코딩 (한글 완벽 지원) ──
+function toBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
 
-여기에는 거창한 이야기보다는 하루의 장면들이 놓입니다. 아침에 마신 커피의 온도, 영화가 끝나고 극장을 나설 때의 공기, 걸어서 지나친 골목의 이름처럼 금방 흐려지는 것들 말입니다.
+function fromBase64(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
 
-## 이곳에 담을 것들
-보고 읽은 것들, 걷고 다녀온 곳들, 그리고 문득 마음에 남은 생각들을 한 편씩 적어 둘 생각입니다. 정해진 주제도, 정해진 때도 없습니다. 쓰고 싶은 날에 쓰고, 쉬고 싶은 날에는 쉬어요.
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
-> 기록은 잊지 않기 위해서가 아니라, 다시 꺼내 보기 위해서.
+const REPO_OWNER = "infrost-ux";
+const REPO_NAME = "yoonnkim-blog";
 
-긴 글도 짧은 글도 좋습니다. 사진 한 장에 짧은 문장 하나만 남겨도 그날은 남으니까요.
+async function githubGet(path, branch = "gh-pages") {
+  const token = sessionStorage.getItem("yoonnkim_token");
+  const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}?ref=${branch}&_t=${Date.now()}`, {
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Accept": "application/vnd.github.v3+json"
+    }
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`조회 실패 (${res.status})`);
+  const data = await res.json();
+  return { sha: data.sha, content: fromBase64(data.content) };
+}
 
-이 페이지가 채워질수록 우리의 시간도 함께 쌓이겠지요. 자주는 아니어도 꾸준히, 이 자리를 지켜 보겠습니다.
+async function githubPut(path, contentStr, message, sha = null, branch = "gh-pages") {
+  const token = sessionStorage.getItem("yoonnkim_token");
+  const body = {
+    message: message,
+    content: toBase64(contentStr),
+    branch: branch
+  };
+  if (sha) body.sha = sha;
 
-— 윤앤김`
+  const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Accept": "application/vnd.github.v3+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.message || `저장 실패 (${res.status})`);
   }
-};
+  return await res.json();
+}
 
+async function syncBothBranches(path, contentStr, message) {
+  // 1. gh-pages 브랜치 반영 (Pages 실서빙용)
+  const ghFile = await githubGet(path, "gh-pages");
+  await githubPut(path, contentStr, message, ghFile ? ghFile.sha : null, "gh-pages");
+
+  // 2. main 브랜치 동기화 (소스 보관용)
+  try {
+    const mainFile = await githubGet(path, "main");
+    await githubPut(path, contentStr, message, mainFile ? mainFile.sha : null, "main");
+  } catch(e) {
+    console.warn("main branch sync note:", e);
+  }
+}
+
+// ── 에디터 상태 및 게시글 목록 ──
+let allPosts = [];
 let currentEditId = "";
+const bodyEl = document.getElementById("post-body");
+const titleEl = document.getElementById("post-title");
+
+async function loadPostsData() {
+  try {
+    const res = await fetch(`posts.json?_t=${Date.now()}`);
+    if (res.ok) {
+      allPosts = await res.json();
+      renderDropdown();
+      checkUrlParams();
+    }
+  } catch(e) {
+    console.warn("posts.json load error", e);
+  }
+}
+
+function renderDropdown() {
+  const sel = document.getElementById("existing-posts");
+  sel.innerHTML = '<option value="">➕ 새 글 쓰기 (새로 작성)</option>';
+  allPosts.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = `✏️ ${p.title} (${p.author || '글'})`;
+    sel.appendChild(opt);
+  });
+}
 
 function selectExistingPost(id) {
   currentEditId = id;
-  const submitBtn = document.querySelector(".btn-submit");
-  if (id && POSTS_DATA[id]) {
-    const post = POSTS_DATA[id];
-    titleEl.value = post.title;
-    bodyEl.value = post.body;
-    document.getElementById("post-tag").value = post.tag;
-    if (post.author === "김") {
-      document.getElementById("author-kim").checked = true;
-    } else {
-      document.getElementById("author-yoon").checked = true;
+  const submitBtn = document.getElementById("btn-submit-action");
+  if (id) {
+    const post = allPosts.find(p => p.id === id);
+    if (post) {
+      titleEl.value = post.title;
+      bodyEl.value = post.rawBody || post.summary || "";
+      document.getElementById("post-tag").value = post.tag || "일상";
+      if (post.author === "김") {
+        document.getElementById("author-kim").checked = true;
+      } else {
+        document.getElementById("author-yoon").checked = true;
+      }
+      submitBtn.textContent = "✨ 수정 내용 바로 반영하기";
     }
-    submitBtn.textContent = "✨ 수정 내용 반영하기";
   } else {
     currentEditId = "";
     titleEl.value = "";
     bodyEl.value = "";
     document.getElementById("post-tag").value = "일상";
-    submitBtn.textContent = "✨ 글 발행하기";
-    loadDraft();
+    submitBtn.textContent = "✨ 새 글 바로 발행하기";
   }
 }
 
 function checkUrlParams() {
   const params = new URLSearchParams(window.location.search);
   const postId = params.get("post");
-  if (postId && POSTS_DATA[postId]) {
+  if (postId && allPosts.some(p => p.id === postId)) {
     document.getElementById("existing-posts").value = postId;
     selectExistingPost(postId);
   }
@@ -556,41 +692,14 @@ function checkUrlParams() {
 function showEditor() {
   document.getElementById("lock-screen").style.display = "none";
   document.getElementById("editor-screen").style.display = "block";
-  checkUrlParams();
-  if (!currentEditId) {
-    loadDraft();
-  }
+  loadPostsData();
 }
 
-if (sessionStorage.getItem("yoonnkim_auth") === "true") {
+if (sessionStorage.getItem("yoonnkim_token")) {
   showEditor();
 }
 
-// 자동 임시저장
-const bodyEl = document.getElementById("post-body");
-const titleEl = document.getElementById("post-title");
-bodyEl.addEventListener("input", saveDraft);
-titleEl.addEventListener("input", saveDraft);
-
-function saveDraft() {
-  localStorage.setItem("yoonnkim_draft", JSON.stringify({
-    title: titleEl.value,
-    body: bodyEl.value,
-    tag: document.getElementById("post-tag").value
-  }));
-}
-
-function loadDraft() {
-  try {
-    const draft = JSON.parse(localStorage.getItem("yoonnkim_draft"));
-    if (draft) {
-      if (draft.title && !titleEl.value) titleEl.value = draft.title;
-      if (draft.body && !bodyEl.value) bodyEl.value = draft.body;
-      if (draft.tag) document.getElementById("post-tag").value = draft.tag;
-    }
-  } catch(e){}
-}
-
+// ── 사진 선택 및 미리보기 ──
 let selectedPhotos = [];
 
 function handlePhotos(input) {
@@ -599,7 +708,12 @@ function handlePhotos(input) {
     if (!file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-      selectedPhotos.push({ name: file.name, url: e.target.result });
+      selectedPhotos.push({
+        name: file.name,
+        type: file.type,
+        dataUrl: e.target.result,
+        base64: e.target.result.split(',')[1]
+      });
       renderPhotos();
     };
     reader.readAsDataURL(file);
@@ -617,64 +731,338 @@ function renderPhotos() {
   selectedPhotos.forEach((p, i) => {
     const item = document.createElement("div");
     item.className = "photo-thumb";
-    item.innerHTML = `<img src="${p.url}"><button type="button" onclick="removePhoto(${i})">✕</button>`;
+    item.innerHTML = `<img src="${p.dataUrl}"><button type="button" onclick="removePhoto(${i})">✕</button>`;
     grid.appendChild(item);
   });
 }
 
-let preparedText = "";
+// ── 본문 변환 및 저장 실행 ──
+function renderBodyHtml(rawText, uploadedImagePaths = []) {
+  const lines = rawText.split('\n');
+  let out = [];
+  let inBlockquote = false;
+  let inList = false;
 
-function submitPost() {
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line) {
+      if (inBlockquote) { out.push('</blockquote>'); inBlockquote = false; }
+      if (inList) { out.push('</ul>'); inList = false; }
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      out.push(`<h2>${escapeHtml(line.slice(3))}</h2>`);
+    } else if (line.startsWith('> ')) {
+      if (!inBlockquote) { out.push('<blockquote>'); inBlockquote = true; }
+      out.push(`<p>${escapeHtml(line.slice(2))}</p>`);
+    } else if (line.startsWith('- ') || line.startsWith('* ')) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push(`<li>${escapeHtml(line.slice(2))}</li>`);
+    } else if (line.startsWith('— ') || line.startsWith('-- ')) {
+      out.push(`<p class="signature">${escapeHtml(line)}</p>`);
+    } else {
+      out.push(`<p>${escapeHtml(line)}</p>`);
+    }
+  }
+  if (inBlockquote) out.push('</blockquote>');
+  if (inList) out.push('</ul>');
+
+  // 사진 첨부 삽입
+  if (uploadedImagePaths.length > 0) {
+    uploadedImagePaths.forEach(src => {
+      out.push(`<figure style="margin:26px 0;"><img src="../${src}" style="width:100%; border-radius:12px; display:block; box-shadow:0 4px 16px rgba(0,0,0,0.06);"></figure>`);
+    });
+  }
+
+  return out.join('\n      ');
+}
+
+function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }) {
+  const bodyHtml = renderBodyHtml(rawBody, imagePaths);
+  const desc = rawBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 100);
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${escapeHtml(title)} · 윤앤김</title>
+<meta name="description" content="${escapeHtml(desc)}">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:url" content="https://yoonnkim.com/posts/${id}.html">
+<link rel="canonical" href="https://yoonnkim.com/posts/${id}.html">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html">윤앤김<small>Yoon &amp; Kim</small></a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="../index.html">글</a>
+      <a href="../index.html#about">소개</a>
+      <a href="../write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <article class="article">
+    <a class="back" href="../index.html">← 글 목록</a>
+
+    <span class="eyebrow">${escapeHtml(tag)}</span>
+    <h1 class="article-title">${escapeHtml(title)}</h1>
+    <div class="article-meta" style="display:flex; align-items:center; justify-content:space-between;">
+      <time datetime="${date}">${date.replace(/-/g, '. ')} · 작성자 ${escapeHtml(author)}</time>
+      <a href="../write.html?post=${id}" style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:3px 10px; border-radius:999px;">✏️ 이 글 수정</a>
+    </div>
+
+    <div class="prose">
+      ${bodyHtml}
+    </div>
+
+    <div style="margin-top:32px; padding:16px 20px; background:var(--paper-soft); border:1px solid var(--line); border-radius:var(--radius); display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span style="font-size:13.5px; color:var(--muted);">이 글의 내용을 수정하고 싶으신가요?</span>
+      <a href="../write.html?post=${id}" class="btn" style="padding:7px 15px; font-size:13px; font-weight:600; background:var(--paper); border-color:var(--line); white-space:nowrap;">✏️ 이 글 수정하기</a>
+    </div>
+  </article>
+
+  <nav class="pager" aria-label="글 이동">
+    <a href="../index.html">← 글 목록으로</a>
+    <span></span>
+  </nav>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+</body>
+</html>`;
+}
+
+function buildIndexHtml(posts) {
+  const itemsHtml = posts.map(p => `      <li class="post-item">
+        <a href="posts/${p.id}.html">
+          <div class="post-meta">
+            <time datetime="${p.date}">${p.date.replace(/-/g, '. ')}</time>
+            <span class="dot" aria-hidden="true"></span>
+            <span>작성자 ${escapeHtml(p.author || '윤앤김')}</span>
+          </div>
+          <h3>${escapeHtml(p.title)}</h3>
+          <p>${escapeHtml(p.summary || '')}</p>
+          <span class="tag">${escapeHtml(p.tag || '일상')}</span>
+        </a>
+      </li>`).join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>윤앤김 · Yoon &amp; Kim</title>
+<meta name="description" content="윤앤김 — 지나온 날들과 마음에 남은 장면들을 조용히 적어 두는 곳.">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="윤앤김 · Yoon &amp; Kim">
+<meta property="og:description" content="지나온 날들과 마음에 남은 장면들을 조용히 적어 두는 곳.">
+<meta property="og:url" content="https://yoonnkim.com/">
+<link rel="canonical" href="https://yoonnkim.com/">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">윤앤김<small>Yoon &amp; Kim</small></a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="index.html">글</a>
+      <a href="#about">소개</a>
+      <a href="write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Since 2026</span>
+      <h1>우리의 이야기를<br>천천히 적어 둡니다.</h1>
+      <p>지나온 날들과 마음에 남은 장면들을 조용히 모아 두는 곳. 서두르지 않고, 한 편씩.</p>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="posts-title">
+    <div class="section-head">
+      <h2 id="posts-title">글</h2>
+      <span>전체 ${posts.length}편</span>
+    </div>
+
+    <ul class="post-list">
+${itemsHtml}
+    </ul>
+
+    <p class="empty">새 글은 이곳에 차곡차곡 쌓입니다.</p>
+  </section>
+
+  <section class="wrap" id="about" aria-labelledby="about-title" style="margin-top:56px;">
+    <div class="section-head">
+      <h2 id="about-title">소개</h2>
+    </div>
+    <p style="color:var(--ink-soft); margin:14px 0 0;">
+      윤과 김이 함께 쓰는 기록의 방입니다. 영화를 보고, 걷고, 밥을 먹고, 책을 읽은 날의 일들을
+      오래 남기고 싶어 이곳에 모아 둡니다.
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+</body>
+</html>`;
+}
+
+async function saveDirectly() {
   const author = document.querySelector('input[name="author"]:checked').value;
   const tag = document.getElementById("post-tag").value.trim() || "일상";
   const title = titleEl.value.trim();
-  const body = bodyEl.value.trim();
+  const rawBody = bodyEl.value.trim();
 
-  if (!title) {
-    alert("제목을 입력해 주세요.");
-    titleEl.focus();
-    return;
+  if (!title) { alert("제목을 입력해 주세요."); titleEl.focus(); return; }
+  if (!rawBody) { alert("내용을 입력해 주세요."); bodyEl.focus(); return; }
+
+  // 모달 열기 및 진행 상태 표시
+  const modal = document.getElementById("done-modal");
+  const modalIcon = document.getElementById("modal-icon");
+  const modalTitle = document.getElementById("modal-title");
+  const modalDesc = document.getElementById("modal-desc");
+  const modalActions = document.getElementById("modal-actions");
+
+  modal.style.display = "flex";
+  modalIcon.textContent = "⏳";
+  modalTitle.textContent = "블로그에 저장하는 중...";
+  modalDesc.textContent = "수정하신 내용을 GitHub에 바로 반영하고 있습니다.";
+  modalActions.style.display = "none";
+
+  const btnSubmit = document.getElementById("btn-submit-action");
+  btnSubmit.disabled = true;
+
+  try {
+    // 1. 사진 업로드 처리 (새로 선택된 사진이 있는 경우)
+    let uploadedImagePaths = [];
+    if (selectedPhotos.length > 0) {
+      modalDesc.textContent = `사진 ${selectedPhotos.length}장을 업로드하고 있습니다...`;
+      for (let i = 0; i < selectedPhotos.length; i++) {
+        const p = selectedPhotos[i];
+        const ext = p.name.split('.').pop() || 'jpg';
+        const filename = `img-${Date.now()}-${i}.${ext}`;
+        const imgPath = `images/${filename}`;
+        await syncBothBranches(imgPath, atob(p.base64), `사진 추가: ${p.name}`);
+        uploadedImagePaths.push(imgPath);
+      }
+    }
+
+    // 2. 글 ID 결정
+    const isEdit = Boolean(currentEditId);
+    const postId = isEdit ? currentEditId : `post-${Date.now()}`;
+    const today = new Date().toISOString().slice(0, 10);
+    const summary = rawBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 85) + '...';
+
+    modalDesc.textContent = "글 본문 페이지를 생성하고 있습니다...";
+
+    // 3. 포스트 HTML 빌드 및 저장
+    const postHtml = buildPostPageHtml({
+      id: postId,
+      title: title,
+      author: author,
+      tag: tag,
+      date: today,
+      rawBody: rawBody,
+      imagePaths: uploadedImagePaths
+    });
+
+    await syncBothBranches(`posts/${postId}.html`, postHtml, `[${isEdit ? '수정' : '발행'}] ${title} by ${author}`);
+
+    // 4. posts.json 갱신
+    modalDesc.textContent = "전체 글 목록과 메인 화면을 갱신하고 있습니다...";
+
+    let existingPost = allPosts.find(p => p.id === postId);
+    if (existingPost) {
+      existingPost.title = title;
+      existingPost.author = author;
+      existingPost.tag = tag;
+      existingPost.summary = summary;
+      existingPost.rawBody = rawBody;
+      if (uploadedImagePaths.length > 0) {
+        existingPost.photos = (existingPost.photos || []).concat(uploadedImagePaths);
+      }
+    } else {
+      allPosts.unshift({
+        id: postId,
+        title: title,
+        author: author,
+        tag: tag,
+        date: today,
+        summary: summary,
+        rawBody: rawBody,
+        photos: uploadedImagePaths
+      });
+    }
+
+    const postsJsonStr = JSON.stringify(allPosts, null, 2);
+    await syncBothBranches("posts.json", postsJsonStr, `posts.json 갱신: ${title}`);
+
+    // 5. index.html 갱신
+    const indexHtml = buildIndexHtml(allPosts);
+    await syncBothBranches("index.html", indexHtml, `메인 목록 갱신: ${title}`);
+
+    // 6. 성공 완료 안내
+    modalIcon.textContent = "🎉";
+    modalTitle.textContent = isEdit ? "수정이 바로 완료되었습니다!" : "새 글이 바로 발행되었습니다!";
+    modalDesc.innerHTML = `<strong>${escapeHtml(title)}</strong> 글이 블로그에 저장되었습니다.<br>보통 10~30초 후 브라우저에 바로 반영됩니다.`;
+
+    document.getElementById("btn-view-post").href = `posts/${postId}.html?_t=${Date.now()}`;
+    modalActions.style.display = "flex";
+
+  } catch (err) {
+    console.error("저장 오류", err);
+    modalIcon.textContent = "⚠️";
+    modalTitle.textContent = "저장 중 오류가 발생했습니다";
+    modalDesc.textContent = err.message || "GitHub 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+    modalActions.style.display = "flex";
+    document.getElementById("btn-view-post").style.display = "none";
+  } finally {
+    btnSubmit.disabled = false;
   }
-  if (!body) {
-    alert("내용을 입력해 주세요.");
-    bodyEl.focus();
-    return;
-  }
-
-  const photoNote = selectedPhotos.length > 0 ? `\n- 첨부 사진: ${selectedPhotos.length}장` : "";
-  if (currentEditId) {
-    preparedText = `[윤앤김 블로그 기존 글 수정 요청]\n- 수정 파일: posts/${currentEditId}.html\n- 작성자: ${author}\n- 태그: ${tag}\n- 제목: ${title}${photoNote}\n\n${body}`;
-    document.getElementById("modal-title").textContent = "수정 내용 준비 완료!";
-  } else {
-    preparedText = `[윤앤김 블로그 새 글 발행 요청]\n- 작성자: ${author}\n- 태그: ${tag}\n- 제목: ${title}${photoNote}\n\n${body}`;
-    document.getElementById("modal-title").textContent = "새 글 준비 완료!";
-  }
-
-  const alertEl = document.getElementById("photo-alert");
-  if (selectedPhotos.length > 0) {
-    alertEl.style.display = "block";
-    alertEl.innerHTML = `📷 사진 ${selectedPhotos.length}장이 선택되었습니다.<br><small style="font-weight:normal; opacity:0.9;">피클 채팅창이나 메일에 사진을 같이 보내주시면 본문에 예쁘게 배치해 드립니다!</small>`;
-  } else {
-    alertEl.style.display = "none";
-  }
-
-  const mailSubject = encodeURIComponent(`[윤앤김 블로그 발행] ${title} (${author})`);
-  const mailBody = encodeURIComponent(preparedText);
-  document.getElementById("btn-mail").href = `mailto:wifung@naver.com?subject=${mailSubject}&body=${mailBody}`;
-
-  document.getElementById("done-modal").style.display = "flex";
 }
 
-function copyAndNotice() {
-  navigator.clipboard.writeText(preparedText).then(() => {
-    const btn = document.getElementById("btn-copy");
-    btn.textContent = "✅ 복사 완료! 사진과 함께 피클에 붙여넣어 주세요";
-    btn.style.background = "#2b8a3e";
-  });
-}
-
-function closeModal() {
+function closeModalAndReset() {
   document.getElementById("done-modal").style.display = "none";
+  selectExistingPost("");
+  selectedPhotos = [];
+  renderPhotos();
 }
 </script>
 
