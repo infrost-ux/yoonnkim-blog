@@ -859,16 +859,13 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
     <h1 class="article-title">${escapeHtml(title)}</h1>
     <div class="article-meta" style="display:flex; align-items:center; justify-content:space-between;">
       <time datetime="${date}">${date.replace(/-/g, '. ')} · 작성자 ${escapeHtml(author)}</time>
-      <a href="../write.html?post=${id}" style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:3px 10px; border-radius:999px;">✏️ 이 글 수정</a>
+      <a href="../write.html?post=${id}" title="이 글 수정하기" aria-label="이 글 수정하기" style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; color:var(--muted); background:var(--paper-soft); border:1px solid var(--line); text-decoration:none;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+      </a>
     </div>
 
     <div class="prose">
       ${bodyHtml}
-    </div>
-
-    <div style="margin-top:32px; padding:16px 20px; background:var(--paper-soft); border:1px solid var(--line); border-radius:var(--radius); display:flex; align-items:center; justify-content:space-between; gap:12px;">
-      <span style="font-size:13.5px; color:var(--muted);">이 글의 내용을 수정하고 싶으신가요?</span>
-      <a href="../write.html?post=${id}" class="btn" style="padding:7px 15px; font-size:13px; font-weight:600; background:var(--paper); border-color:var(--line); white-space:nowrap;">✏️ 이 글 수정하기</a>
     </div>
   </article>
 
