@@ -457,6 +457,7 @@ textarea {
     </div>
 
     <button type="button" class="btn-submit" id="btn-submit-action" onclick="saveDirectly()">✨ 바로 저장하기</button>
+    <button type="button" id="btn-delete-action" onclick="deletePost()" style="display:none; width:100%; margin-top:12px; padding:13px; border:1px solid #e0c3bf; border-radius:var(--radius); background:#fdf6f5; color:#b53d2e; font-size:14.5px; font-weight:600; cursor:pointer;">🗑️ 이 글 삭제하기</button>
   </section>
 </div>
 
@@ -652,6 +653,43 @@ async function githubPut(path, contentStr, message, sha = null, branch = "gh-pag
   return await res.json();
 }
 
+async function githubDelete(path, message, sha, branch = "gh-pages") {
+  const token = sessionStorage.getItem("yoonnkim_token");
+  const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`, {
+    method: "DELETE",
+    headers: {
+      "Authorization": `token ${token}`,
+      "Accept": "application/vnd.github.v3+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: message,
+      sha: sha,
+      branch: branch
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.message || `삭제 실패 (${res.status})`);
+  }
+  return await res.json();
+}
+
+async function deleteBothBranches(path, message) {
+  const ghFile = await githubGet(path, "gh-pages");
+  if (ghFile && ghFile.sha) {
+    await githubDelete(path, message, ghFile.sha, "gh-pages");
+  }
+  try {
+    const mainFile = await githubGet(path, "main");
+    if (mainFile && mainFile.sha) {
+      await githubDelete(path, message, mainFile.sha, "main");
+    }
+  } catch(e) {
+    console.warn("main branch delete note:", e);
+  }
+}
+
 async function syncBothBranches(path, contentStr, message) {
   // 1. gh-pages 브랜치 반영 (Pages 실서빙용)
   const ghFile = await githubGet(path, "gh-pages");
@@ -699,6 +737,7 @@ function renderDropdown() {
 function selectExistingPost(id) {
   currentEditId = id;
   const submitBtn = document.getElementById("btn-submit-action");
+  const deleteBtn = document.getElementById("btn-delete-action");
   if (id) {
     const post = allPosts.find(p => p.id === id);
     if (post) {
@@ -711,6 +750,7 @@ function selectExistingPost(id) {
         document.getElementById("author-yoon").checked = true;
       }
       submitBtn.textContent = "✨ 수정 내용 바로 반영하기";
+      if (deleteBtn) deleteBtn.style.display = "block";
     }
   } else {
     currentEditId = "";
@@ -718,6 +758,7 @@ function selectExistingPost(id) {
     bodyEl.value = "";
     document.getElementById("post-tag").value = "일상";
     submitBtn.textContent = "✨ 새 글 바로 발행하기";
+    if (deleteBtn) deleteBtn.style.display = "none";
   }
 }
 
@@ -870,9 +911,14 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
     <h1 class="article-title">${escapeHtml(title)}</h1>
     <div class="article-meta" style="display:flex; align-items:center; justify-content:space-between;">
       <time datetime="${date}">${date.replace(/-/g, '. ')} · 작성자 ${escapeHtml(author)}</time>
-      <a href="../write.html?post=${id}" title="이 글 수정하기" aria-label="이 글 수정하기" style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; color:var(--muted); background:var(--paper-soft); border:1px solid var(--line); text-decoration:none;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-      </a>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <a href="../write.html?post=${id}" title="이 글 수정하기" aria-label="이 글 수정하기" style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; color:var(--muted); background:var(--paper-soft); border:1px solid var(--line); text-decoration:none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        </a>
+        <a href="../write.html?post=${id}" title="이 글 삭제하기" aria-label="이 글 삭제하기" style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; color:var(--muted); background:var(--paper-soft); border:1px solid var(--line); text-decoration:none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        </a>
+      </div>
     </div>
 
     <div class="prose">
@@ -1107,6 +1153,60 @@ async function saveDirectly() {
     document.getElementById("btn-view-post").style.display = "none";
   } finally {
     btnSubmit.disabled = false;
+  }
+}
+
+async function deletePost() {
+  if (!currentEditId) return;
+  const post = allPosts.find(p => p.id === currentEditId);
+  const title = post ? post.title : titleEl.value.trim() || currentEditId;
+
+  if (!confirm(`정말 '${title}' 글을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`)) {
+    return;
+  }
+
+  const modal = document.getElementById("done-modal");
+  const modalIcon = document.getElementById("modal-icon");
+  const modalTitle = document.getElementById("modal-title");
+  const modalDesc = document.getElementById("modal-desc");
+  const modalActions = document.getElementById("modal-actions");
+  const btnDelete = document.getElementById("btn-delete-action");
+
+  btnDelete.disabled = true;
+  modalIcon.textContent = "⏳";
+  modalTitle.textContent = "글을 삭제하는 중...";
+  modalDesc.textContent = "블로그에서 글을 지우고 목록을 정리하고 있습니다.";
+  modalActions.style.display = "none";
+  document.getElementById("btn-view-post").style.display = "flex";
+  modal.style.display = "flex";
+
+  try {
+    await deleteBothBranches(`posts/${currentEditId}.html`, `[삭제] ${title}`);
+
+    allPosts = allPosts.filter(p => p.id !== currentEditId);
+    const postsJsonStr = JSON.stringify(allPosts, null, 2);
+    await syncBothBranches("posts.json", postsJsonStr, `posts.json 삭제 반영: ${title}`);
+
+    const indexHtml = buildIndexHtml(allPosts);
+    await syncBothBranches("index.html", indexHtml, `메인 목록 삭제 반영: ${title}`);
+
+    renderDropdown();
+    selectExistingPost("");
+
+    modalIcon.textContent = "🗑️";
+    modalTitle.textContent = "글이 삭제되었습니다";
+    modalDesc.innerHTML = `<strong>${escapeHtml(title)}</strong> 글이 블로그에서 깔끔하게 지워졌습니다.<br>보통 10~30초 후 목록에서 사라집니다.`;
+    document.getElementById("btn-view-post").style.display = "none";
+    modalActions.style.display = "flex";
+  } catch (err) {
+    console.error("삭제 오류", err);
+    modalIcon.textContent = "⚠️";
+    modalTitle.textContent = "삭제 중 오류가 발생했습니다";
+    modalDesc.textContent = err.message || "GitHub 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+    document.getElementById("btn-view-post").style.display = "none";
+    modalActions.style.display = "flex";
+  } finally {
+    btnDelete.disabled = false;
   }
 }
 
