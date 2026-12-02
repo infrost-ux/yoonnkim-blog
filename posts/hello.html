@@ -424,10 +424,9 @@ a:hover { color: var(--accent); }
 
     <span class="eyebrow">첫 글</span>
     <h1 class="article-title">윤앤김 블로그를 시작하며</h1>
-    <div class="article-meta">
+    <div class="article-meta" style="display:flex; align-items:center; justify-content:space-between;">
       <time datetime="2026-12-02">2026년 12월 2일</time>
-      <span style="margin: 0 6px; opacity: 0.4;">·</span>
-      <a href="../write.html" style="color:var(--muted); font-size:12.5px;">글쓰기/수정</a>
+      <a href="../write.html?post=hello" style="display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:3px 10px; border-radius:999px;">✏️ 이 글 수정</a>
     </div>
 
     <div class="prose">
@@ -445,6 +444,11 @@ a:hover { color: var(--accent); }
       <p>이 페이지가 채워질수록 우리의 시간도 함께 쌓이겠지요. 자주는 아니어도 꾸준히, 이 자리를 지켜 보겠습니다.</p>
 
       <p class="signature">— 윤앤김</p>
+    </div>
+
+    <div style="margin-top:28px; padding:14px 18px; background:var(--paper-soft); border:1px solid var(--line); border-radius:var(--radius); display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span style="font-size:13.5px; color:var(--muted);">이 글을 수정하고 싶으신가요?</span>
+      <a href="../write.html?post=hello" class="btn" style="padding:6px 14px; font-size:13px; font-weight:600; background:var(--paper); border-color:var(--line); white-space:nowrap;">✏️ 이 글 수정하기</a>
     </div>
   </article>
 
