@@ -1,0 +1,26 @@
+# 윤앤김 (Yoon & Kim)
+
+`https://yoonnkim.com` — GitHub Pages로 호스팅하는 정적 블로그입니다.
+
+## 구성
+
+| 파일 | 설명 |
+|---|---|
+| `index.html` | 첫 화면. 히어로 + 글 목록 |
+| `posts/hello.html` | 첫 글 「윤앤김 블로그를 시작하며」 |
+| `posts/` | 글은 여기에 `.html` 파일로 하나씩 추가합니다 |
+| `assets/style.css` | 전체 디자인(모바일 우선, 다크 모드 자동) |
+| `CNAME` | `yoonnkim.com` — 커스텀 도메인 연결용. 지우지 마세요 |
+| `404.html` | 없는 주소로 들어왔을 때 보여지는 화면 |
+
+## 새 글 추가하는 법
+
+1. `posts/hello.html`을 복사해 `posts/글주소.html`로 이름을 바꿉니다 (영문·숫자·하이픈 권장, 예: `posts/2026-12-first-snow.html`).
+2. `<title>`, `og:title`, `og:url`, `canonical`, `.article-title`, `.article-meta time`, `.prose` 안의 내용을 새 글로 바꿉니다.
+3. `index.html`의 `<ul class="post-list">` 맨 위에 새 `<li class="post-item">` 항목을 복사해 추가합니다 (날짜·제목·요약·링크).
+4. `index.html`의 "전체 N편" 숫자를 고칩니다.
+5. 커밋 후 push 하면 1~2분 안에 사이트에 반영됩니다.
+
+## 배포
+
+GitHub Pages · Source: `main` 브랜치 `/` (root) · 커스텀 도메인 `yoonnkim.com`
