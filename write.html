@@ -586,6 +586,43 @@ async function githubGet(path, branch = "gh-pages") {
   return { sha: data.sha, content: fromBase64(data.content) };
 }
 
+async function githubPutBinary(path, base64Content, message, sha = null, branch = "gh-pages") {
+  const token = sessionStorage.getItem("yoonnkim_token");
+  const body = {
+    message: message,
+    content: base64Content,
+    branch: branch
+  };
+  if (sha) body.sha = sha;
+
+  const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Accept": "application/vnd.github.v3+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.message || `저장 실패 (${res.status})`);
+  }
+  return await res.json();
+}
+
+async function syncBinaryBothBranches(path, base64Content, message) {
+  const ghFile = await githubGet(path, "gh-pages");
+  await githubPutBinary(path, base64Content, message, ghFile ? ghFile.sha : null, "gh-pages");
+
+  try {
+    const mainFile = await githubGet(path, "main");
+    await githubPutBinary(path, base64Content, message, mainFile ? mainFile.sha : null, "main");
+  } catch(e) {
+    console.warn("main branch binary sync note:", e);
+  }
+}
+
 async function githubPut(path, contentStr, message, sha = null, branch = "gh-pages") {
   const token = sessionStorage.getItem("yoonnkim_token");
   const body = {
@@ -979,7 +1016,7 @@ async function saveDirectly() {
         const ext = p.name.split('.').pop() || 'jpg';
         const filename = `img-${Date.now()}-${i}.${ext}`;
         const imgPath = `images/${filename}`;
-        await syncBothBranches(imgPath, atob(p.base64), `사진 추가: ${p.name}`);
+        await syncBinaryBothBranches(imgPath, p.base64, `사진 추가: ${p.name}`);
         uploadedImagePaths.push(imgPath);
       }
     }
