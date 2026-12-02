@@ -2,6 +2,11 @@
 
 `https://yoonnkim.com` — GitHub Pages로 호스팅하는 정적 블로그입니다.
 
+> **발행 브랜치: `gh-pages`**
+> GitHub Pages가 이 저장소의 `gh-pages` 브랜치를 발행 소스로 쓰도록 설정되어 있습니다.
+> 글을 고친 뒤에는 `main`과 `gh-pages` 양쪽에 올려야 사이트에 반영됩니다.
+> 터미널에서는 `./publish.sh "글 제목"` 한 줄이면 됩니다.
+
 ## 구성
 
 | 파일 | 설명 |
@@ -12,6 +17,7 @@
 | `assets/style.css` | 전체 디자인(모바일 우선, 다크 모드 자동) |
 | `CNAME` | `yoonnkim.com` — 커스텀 도메인 연결용. 지우지 마세요 |
 | `404.html` | 없는 주소로 들어왔을 때 보여지는 화면 |
+| `publish.sh` | main → gh-pages 동기화 후 푸시 |
 
 ## 새 글 추가하는 법
 
@@ -19,7 +25,7 @@
 2. `<title>`, `og:title`, `og:url`, `canonical`, `.article-title`, `.article-meta time`, `.prose` 안의 내용을 새 글로 바꿉니다.
 3. `index.html`의 `<ul class="post-list">` 맨 위에 새 `<li class="post-item">` 항목을 복사해 추가합니다 (날짜·제목·요약·링크).
 4. `index.html`의 "전체 N편" 숫자를 고칩니다.
-5. 커밋 후 push 하면 1~2분 안에 사이트에 반영됩니다.
+5. `./publish.sh "새 글 제목"` 로 올리면 1~2분 안에 사이트에 반영됩니다.
 
 ## 배포
 
