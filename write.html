@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>글쓰기 · 윤앤김</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<style>
+:root {
+  --paper: #fbfaf6;
+  --paper-soft: #f4f1ea;
+  --ink: #1c1a17;
+  --ink-soft: #3b3733;
+  --muted: #7a736a;
+  --line: #e5dfd4;
+  --accent: #9a5b3d;
+  --accent-soft: #f0e3d9;
+  --radius: 12px;
+  --wrap: 680px;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-serif: "Noto Serif KR", Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131210;
+    --paper-soft: #1b1917;
+    --ink: #ece6dc;
+    --ink-soft: #d6cfc4;
+    --muted: #989084;
+    --line: #2c2925;
+    --accent: #d79b78;
+    --accent-soft: #2a201b;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  padding: 24px 18px 60px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin: 0 auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.brand {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand small {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.header-link {
+  font-size: 13.5px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+/* ── 잠금 화면 ── */
+#lock-screen {
+  text-align: center;
+  padding: 60px 10px;
+}
+
+#lock-screen h1 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+#lock-screen p {
+  color: var(--muted);
+  font-size: 14.5px;
+  margin: 0 0 24px;
+}
+
+.pin-input {
+  width: 180px;
+  font-size: 28px;
+  letter-spacing: 0.25em;
+  text-align: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-soft);
+  color: var(--ink);
+  border-radius: var(--radius);
+  outline: none;
+  font-family: monospace;
+}
+
+.pin-input:focus {
+  border-color: var(--accent);
+}
+
+.btn-unlock {
+  display: block;
+  width: 180px;
+  margin: 16px auto 0;
+  padding: 12px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.error-msg {
+  color: #e5484d;
+  font-size: 13.5px;
+  margin-top: 12px;
+  display: none;
+}
+
+/* ── 작성 화면 ── */
+#editor-screen {
+  display: none;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.author-pills {
+  display: flex;
+  gap: 10px;
+}
+
+.pill-radio {
+  display: none;
+}
+
+.pill-label {
+  flex: 1;
+  text-align: center;
+  padding: 10px 14px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pill-radio:checked + .pill-label {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+input[type="text"], textarea {
+  width: 100%;
+  padding: 14px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+input[type="text"]:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+.title-input {
+  font-family: var(--font-serif);
+  font-size: 20px !important;
+  font-weight: 600;
+}
+
+textarea {
+  min-height: 260px;
+  resize: vertical;
+  line-height: 1.8;
+}
+
+.btn-submit {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.btn-submit:active {
+  opacity: 0.9;
+}
+
+/* ── 완료 모달 ── */
+#done-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.modal-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-width: 440px;
+  width: 100%;
+  padding: 24px 20px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+}
+
+.modal-card h2 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.modal-card p {
+  color: var(--ink-soft);
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-modal {
+  display: block;
+  text-align: center;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-modal-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-modal-secondary {
+  background: var(--paper-soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <a href="index.html" class="brand">
+      윤앤김
+      <small>Yoon &amp; Kim · 기록실</small>
+    </a>
+    <a href="index.html" class="header-link">← 블로그 가기</a>
+  </header>
+
+  <!-- 1. 잠금 화면 -->
+  <section id="lock-screen">
+    <h1>기록실 열기</h1>
+    <p>윤과 김이 함께 쓰는 글쓰기 방입니다.<br>비밀번호 4자리를 입력해 주세요.</p>
+    <form id="pin-form" onsubmit="event.preventDefault(); checkPin();">
+      <input type="password" id="pin" class="pin-input" inputmode="numeric" maxlength="4" placeholder="••••" autofocus autocomplete="off">
+      <button type="submit" class="btn-unlock">입장하기</button>
+      <div id="error" class="error-msg">비밀번호가 올바르지 않습니다.</div>
+    </form>
+  </section>
+
+  <!-- 2. 글쓰기/수정 에디터 -->
+  <section id="editor-screen">
+    <div class="form-group">
+      <label>작성자</label>
+      <div class="author-pills">
+        <input type="radio" name="author" id="author-yoon" value="윤" class="pill-radio" checked>
+        <label for="author-yoon" class="pill-label">윤 (Yoon)</label>
+
+        <input type="radio" name="author" id="author-kim" value="김" class="pill-radio">
+        <label for="author-kim" class="pill-label">김 (Kim)</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>주제 / 태그</label>
+      <input type="text" id="post-tag" placeholder="예: 일상, 영화, 산책, 생각, 독서" value="일상">
+    </div>
+
+    <div class="form-group">
+      <label>글 제목</label>
+      <input type="text" id="post-title" class="title-input" placeholder="제목을 적어 주세요">
+    </div>
+
+    <div class="form-group">
+      <label>글 내용</label>
+      <textarea id="post-body" placeholder="자유롭게 적어 주세요. 줄바꿈은 두 번 하시면 문단이 나뉩니다."></textarea>
+    </div>
+
+    <button type="button" class="btn-submit" onclick="submitPost()">✨ 글 발행하기</button>
+  </section>
+</div>
+
+<!-- 3. 발행 완료 모달 -->
+<div id="done-modal">
+  <div class="modal-card">
+    <h2 id="modal-title">글 준비 완료!</h2>
+    <p id="modal-desc">작성하신 글이 정리되었습니다. 아래 방법 중 편한 쪽으로 보내주시면 바로 블로그에 올라갑니다.</p>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-modal btn-modal-primary" id="btn-copy" onclick="copyAndNotice()">
+        📋 글 전체 복사하기 (피클·카톡에 붙여넣기)
+      </button>
+      <a href="#" id="btn-mail" class="btn-modal btn-modal-secondary">
+        ✉️ 이메일로 발행 요청하기
+      </a>
+      <button type="button" class="btn-modal" style="background:transparent; color:var(--muted);" onclick="closeModal()">
+        닫기
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const VALID_PIN = "1730";
+
+function checkPin() {
+  const pin = document.getElementById("pin").value;
+  if (pin === VALID_PIN) {
+    sessionStorage.setItem("yoonnkim_auth", "true");
+    showEditor();
+  } else {
+    document.getElementById("error").style.display = "block";
+    document.getElementById("pin").value = "";
+    document.getElementById("pin").focus();
+  }
+}
+
+function showEditor() {
+  document.getElementById("lock-screen").style.display = "none";
+  document.getElementById("editor-screen").style.display = "block";
+  loadDraft();
+}
+
+// 자동 로그인 체크
+if (sessionStorage.getItem("yoonnkim_auth") === "true") {
+  showEditor();
+}
+
+// 자동 임시저장
+const bodyEl = document.getElementById("post-body");
+const titleEl = document.getElementById("post-title");
+bodyEl.addEventListener("input", saveDraft);
+titleEl.addEventListener("input", saveDraft);
+
+function saveDraft() {
+  localStorage.setItem("yoonnkim_draft", JSON.stringify({
+    title: titleEl.value,
+    body: bodyEl.value,
+    tag: document.getElementById("post-tag").value
+  }));
+}
+
+function loadDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem("yoonnkim_draft"));
+    if (draft) {
+      if (draft.title && !titleEl.value) titleEl.value = draft.title;
+      if (draft.body && !bodyEl.value) bodyEl.value = draft.body;
+      if (draft.tag) document.getElementById("post-tag").value = draft.tag;
+    }
+  } catch(e){}
+}
+
+let preparedText = "";
+
+function submitPost() {
+  const author = document.querySelector('input[name="author"]:checked').value;
+  const tag = document.getElementById("post-tag").value.trim() || "일상";
+  const title = titleEl.value.trim();
+  const body = bodyEl.value.trim();
+
+  if (!title) {
+    alert("제목을 입력해 주세요.");
+    titleEl.focus();
+    return;
+  }
+  if (!body) {
+    alert("내용을 입력해 주세요.");
+    bodyEl.focus();
+    return;
+  }
+
+  preparedText = `[윤앤김 블로그 새 글 발행 요청]\n- 작성자: ${author}\n- 태그: ${tag}\n- 제목: ${title}\n\n${body}`;
+
+  // 메일 링크 구성
+  const mailSubject = encodeURIComponent(`[윤앤김 블로그 발행] ${title} (${author})`);
+  const mailBody = encodeURIComponent(preparedText);
+  document.getElementById("btn-mail").href = `mailto:wifung@naver.com?subject=${mailSubject}&body=${mailBody}`;
+
+  document.getElementById("done-modal").style.display = "flex";
+}
+
+function copyAndNotice() {
+  navigator.clipboard.writeText(preparedText).then(() => {
+    const btn = document.getElementById("btn-copy");
+    btn.textContent = "✅ 복사 완료! 피클 채팅창에 붙여넣어 주세요";
+    btn.style.background = "#2b8a3e";
+  });
+}
+
+function closeModal() {
+  document.getElementById("done-modal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
