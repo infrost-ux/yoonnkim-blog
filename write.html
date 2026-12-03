@@ -859,74 +859,90 @@ function renderBodyHtml(rawText, uploadedImagePaths = []) {
   return out.join('\n      ');
 }
 
-function bgmPlayerHtml(src) {
+function musicPlayerHtml() {
   return `<style>
-/* BGM 플레이어 — 외부 CSS가 늦게 오더라도 항상 뜨도록 인라인으로 둡니다. */
-.bgm-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;border:1px solid #e5dfd4;background:rgba(251,250,246,0.9);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(28,26,23,0.13);-webkit-tap-highlight-color:transparent;transition:color .18s ease,border-color .18s ease,transform .12s ease}
-.bgm-toggle:hover{color:#9a5b3d;border-color:#dfcdbd}
-.bgm-toggle:active{transform:scale(0.96)}
-.bgm-toggle:focus-visible{outline:2px solid #9a5b3d;outline-offset:3px}
-.bgm-toggle svg{display:block}
-.bgm-toggle .bgm-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#9a5b3d}
-.bgm-toggle .bgm-pause{display:none}
-.bgm-toggle.is-playing .bgm-play{display:none}
-.bgm-toggle.is-playing .bgm-pause{display:block}
-.bgm-toggle .bgm-label{display:inline-block;white-space:nowrap}
-.has-bgm .site-footer{padding-bottom:92px}
+/* 유튜브 미니 플레이어 — 외부 CSS가 늦게 오더라도 항상 뜨도록 인라인으로 둡니다. */
+.ytm-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;border:1px solid #e5dfd4;background:rgba(251,250,246,0.92);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(28,26,23,0.13);-webkit-tap-highlight-color:transparent;transition:color .18s ease,border-color .18s ease,transform .12s ease}
+.ytm-toggle:hover{color:#9a5b3d;border-color:#dfcdbd}
+.ytm-toggle:active{transform:scale(0.96)}
+.ytm-toggle:focus-visible{outline:2px solid #9a5b3d;outline-offset:3px}
+.ytm-toggle svg{display:block}
+.ytm-toggle .ytm-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#9a5b3d}
+.ytm-toggle .ytm-label{display:inline-block;white-space:nowrap}
+.ytm-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(264px,calc(100vw - 32px));background:#fbfaf6;border:1px solid #e5dfd4;border-radius:14px;box-shadow:0 12px 32px rgba(28,26,23,0.22);overflow:hidden;display:none}
+.ytm-panel.is-open{display:block}
+.ytm-head{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid #efe8db;background:#fbfaf6}
+.ytm-title{flex:1;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.02em;color:#3b3733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm-head .ytm-btn{flex:none;border:0;background:transparent;color:#8c857b;font-family:inherit;font-size:11.5px;font-weight:600;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytm-head .ytm-btn:hover{color:#9a5b3d;background:#f3ede2}
+.ytm-head .ytm-btn:focus-visible{outline:2px solid #9a5b3d;outline-offset:1px}
+.ytm-frame{display:block;width:100%;height:150px;border:0;background:#141210}
+@supports (aspect-ratio:16/9){.ytm-frame{height:auto;aspect-ratio:16/9}}
+.has-ytm .site-footer{padding-bottom:104px}
 @media (prefers-color-scheme: dark){
-  .bgm-toggle{background:rgba(27,25,23,0.86);border-color:#2c2925;color:#d6cfc4;box-shadow:0 4px 18px rgba(0,0,0,0.5)}
-  .bgm-toggle:hover{color:#d79b78;border-color:#3a352f}
-  .bgm-toggle .bgm-icon{color:#d79b78}
-  .bgm-toggle:focus-visible{outline-color:#d79b78}
+  .ytm-toggle{background:rgba(27,25,23,0.88);border-color:#2c2925;color:#d6cfc4;box-shadow:0 4px 18px rgba(0,0,0,0.5)}
+  .ytm-toggle:hover{color:#d79b78;border-color:#3a352f}
+  .ytm-toggle .ytm-icon{color:#d79b78}
+  .ytm-toggle:focus-visible{outline-color:#d79b78}
+  .ytm-panel{background:#1b1917;border-color:#2c2925;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
+  .ytm-head{background:#1b1917;border-color:#2c2925}
+  .ytm-title{color:#d6cfc4}
+  .ytm-head .ytm-btn{color:#8f877c}
+  .ytm-head .ytm-btn:hover{color:#d79b78;background:#262220}
 }
 </style>
-<audio id="bgm-audio" src="${src}" preload="none" loop></audio>
-<button id="bgm-toggle" class="bgm-toggle" type="button" aria-pressed="false" aria-label="배경음악 재생" title="배경음악 재생/멈춤">
-  <span class="bgm-icon" aria-hidden="true">
-    <svg class="bgm-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .74.8 1.2 1.44.83l11.06-6.8a.98.98 0 0 0 0-1.66L9.44 4.37A.98.98 0 0 0 8 5.2z"/></svg>
-    <svg class="bgm-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="3.6" height="15" rx="1.3"/><rect x="14.4" y="4.5" width="3.6" height="15" rx="1.3"/></svg>
+<div id="ytm-panel" class="ytm-panel" role="dialog" aria-label="배경음악 유튜브 플레이어" aria-hidden="true">
+  <div class="ytm-head">
+    <span class="ytm-title">화양연화 · Yumeji's Theme</span>
+    <button id="ytm-collapse" class="ytm-btn" type="button" title="플레이어 접기">접기</button>
+    <button id="ytm-close" class="ytm-btn" type="button" title="플레이어 닫기">닫기</button>
+  </div>
+  <iframe id="ytm-frame" class="ytm-frame" title="화양연화 OST — Yumeji's Theme" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+</div>
+<button id="ytm-toggle" class="ytm-toggle" type="button" aria-expanded="false" aria-label="화양연화 OST 재생" title="화양연화 OST (유튜브)">
+  <span class="ytm-icon" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .74.8 1.2 1.44.83l11.06-6.8a.98.98 0 0 0 0-1.66L9.44 4.37A.98.98 0 0 0 8 5.2z"/></svg>
   </span>
-  <span class="bgm-label">음악</span>
+  <span class="ytm-label">음악</span>
 </button>
 <script>
 (function () {
-  var audio = document.getElementById('bgm-audio');
-  var btn = document.getElementById('bgm-toggle');
-  if (!audio || !btn) return;
-  document.body.classList.add('has-bgm');
-  var KEY = 'yoonnkim-bgm';
-  audio.loop = true;
-  audio.volume = 0.5;
+  var VIDEO_ID = '39Qdzx_Ge-g';
+  var KEY = 'yoonnkim-ytm-open';
+  var panel = document.getElementById('ytm-panel');
+  var frame = document.getElementById('ytm-frame');
+  var btn = document.getElementById('ytm-toggle');
+  var collapseBtn = document.getElementById('ytm-collapse');
+  var closeBtn = document.getElementById('ytm-close');
+  if (!panel || !frame || !btn || !collapseBtn || !closeBtn) return;
+  document.body.classList.add('has-ytm');
 
-  function paint(playing) {
-    btn.classList.toggle('is-playing', playing);
-    btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    var label = playing ? '배경음악 멈춤' : '배경음악 재생';
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('title', label);
+  function src(autoplay) {
+    return 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+      '?rel=0&loop=1&playlist=' + VIDEO_ID + '&playsinline=1' + (autoplay ? '&autoplay=1' : '');
   }
-  function remember(on) {
-    try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+  function paint(open) {
+    panel.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    btn.style.display = open ? 'none' : '';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { sessionStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+  }
+  function openPlayer(autoplay) {
+    if (!frame.getAttribute('src')) frame.src = src(autoplay);
+    paint(true);
   }
 
-  btn.addEventListener('click', function () {
-    if (audio.paused) {
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { paint(false); remember(false); });
-    } else {
-      audio.pause();
-    }
+  btn.addEventListener('click', function () { openPlayer(true); });
+  collapseBtn.addEventListener('click', function () { paint(false); });
+  closeBtn.addEventListener('click', function () {
+    frame.removeAttribute('src');
+    paint(false);
   });
-  audio.addEventListener('play', function () { paint(true); remember(true); });
-  audio.addEventListener('pause', function () { paint(false); remember(false); });
-  audio.addEventListener('ended', function () { paint(false); });
 
   var want = false;
   try { want = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
-  if (want) {
-    var r = audio.play();
-    if (r && r.catch) r.catch(function () { paint(false); });
-  }
+  if (want) openPlayer(false); // 재생은 하지 않고 플레이어만 열어 둔다 (브라우저 자동재생 정책)
 })();
 <\/script>`;
 }
@@ -1011,7 +1027,7 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
   </div>
 </footer>
 
-${bgmPlayerHtml('../assets/bgm.mp3')}
+${musicPlayerHtml()}
 
 </body>
 </html>`;
@@ -1112,7 +1128,7 @@ ${itemsHtml}
   </div>
 </footer>
 
-${bgmPlayerHtml('assets/bgm.mp3')}
+${musicPlayerHtml()}
 
 </body>
 </html>`;
