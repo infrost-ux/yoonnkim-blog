@@ -285,6 +285,19 @@ textarea {
   object-fit: cover;
 }
 
+.photo-thumb .thumb-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(154,91,61,0.9);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .photo-thumb button {
   position: absolute;
   top: 4px;
@@ -432,6 +445,17 @@ textarea {
     </div>
 
     <div class="form-group">
+      <label>게시판</label>
+      <div class="author-pills">
+        <input type="radio" name="board" id="board-text" value="text" class="pill-radio" checked onchange="setBoard('text')">
+        <label for="board-text" class="pill-label">📝 글</label>
+
+        <input type="radio" name="board" id="board-photo" value="photo" class="pill-radio" onchange="setBoard('photo')">
+        <label for="board-photo" class="pill-label">📷 사진</label>
+      </div>
+    </div>
+
+    <div class="form-group">
       <label>주제 / 태그</label>
       <input type="text" id="post-tag" placeholder="예: 일상, 영화, 산책, 생각, 독서" value="일상">
     </div>
@@ -442,7 +466,7 @@ textarea {
     </div>
 
     <div class="form-group">
-      <label>글 내용</label>
+      <label id="body-label">글 내용</label>
       <textarea id="post-body" placeholder="자유롭게 적어 주세요. 줄바꿈은 두 번 하시면 문단이 나뉩니다."></textarea>
     </div>
 
@@ -451,7 +475,7 @@ textarea {
       <input type="file" id="post-photos" accept="image/*" multiple style="display:none;" onchange="handlePhotos(this)">
       <div class="photo-uploader" onclick="document.getElementById('post-photos').click()">
         <span>📷 사진 추가하기 (여러 장 가능)</span>
-        <small>폰 앨범에서 사진을 선택하면 아래에 미리보기가 뜹니다.</small>
+        <small id="photo-hint">폰 앨범에서 사진을 선택하면 아래에 미리보기가 뜹니다.</small>
       </div>
       <div id="photo-preview-grid" class="photo-grid"></div>
     </div>
@@ -734,6 +758,34 @@ function renderDropdown() {
   });
 }
 
+function currentBoard() {
+  const el = document.querySelector('input[name="board"]:checked');
+  return el ? el.value : "text";
+}
+
+function setBoard(kind) {
+  const isPhoto = kind === "photo";
+  document.getElementById(isPhoto ? "board-photo" : "board-text").checked = true;
+  const label = document.getElementById("body-label");
+  const body = document.getElementById("post-body");
+  const hint = document.getElementById("photo-hint");
+  if (isPhoto) {
+    label.textContent = "사진 설명 (선택)";
+    body.placeholder = "사진에 덧붙일 짧은 이야기. 비워 두셔도 됩니다.";
+    body.style.minHeight = "110px";
+    if (hint) hint.textContent = "사진 게시판은 사진이 한 장 이상 있어야 올라갑니다.";
+  } else {
+    label.textContent = "글 내용";
+    body.placeholder = "자유롭게 적어 주세요. 줄바꿈은 두 번 하시면 문단이 나뉩니다.";
+    body.style.minHeight = "";
+    if (hint) hint.textContent = "폰 앨범에서 사진을 선택하면 아래에 미리보기가 뜹니다.";
+  }
+  const submitBtn = document.getElementById("btn-submit-action");
+  if (!currentEditId) {
+    submitBtn.textContent = isPhoto ? "✨ 사진 올리기" : "✨ 새 글 바로 발행하기";
+  }
+}
+
 function selectExistingPost(id) {
   currentEditId = id;
   const submitBtn = document.getElementById("btn-submit-action");
@@ -741,22 +793,30 @@ function selectExistingPost(id) {
   if (id) {
     const post = allPosts.find(p => p.id === id);
     if (post) {
+      setBoard(post.type === "photo" ? "photo" : "text");
       titleEl.value = post.title;
-      bodyEl.value = post.rawBody || post.summary || "";
+      bodyEl.value = post.rawBody || "";
       document.getElementById("post-tag").value = post.tag || "일상";
       if (post.author === "김") {
         document.getElementById("author-kim").checked = true;
       } else {
         document.getElementById("author-yoon").checked = true;
       }
+      existingPhotos = (post.photos || []).slice();
+      selectedPhotos = [];
+      renderPhotos();
       submitBtn.textContent = "✨ 수정 내용 바로 반영하기";
       if (deleteBtn) deleteBtn.style.display = "block";
     }
   } else {
     currentEditId = "";
+    setBoard("text");
     titleEl.value = "";
     bodyEl.value = "";
     document.getElementById("post-tag").value = "일상";
+    existingPhotos = [];
+    selectedPhotos = [];
+    renderPhotos();
     submitBtn.textContent = "✨ 새 글 바로 발행하기";
     if (deleteBtn) deleteBtn.style.display = "none";
   }
@@ -782,7 +842,8 @@ if (sessionStorage.getItem("yoonnkim_token")) {
 }
 
 // ── 사진 선택 및 미리보기 ──
-let selectedPhotos = [];
+let selectedPhotos = [];   // 이번에 새로 고른 사진
+let existingPhotos = [];   // 이미 블로그에 올라가 있는 사진 (수정할 때)
 
 function handlePhotos(input) {
   const files = Array.from(input.files);
@@ -800,6 +861,7 @@ function handlePhotos(input) {
     };
     reader.readAsDataURL(file);
   });
+  input.value = "";
 }
 
 function removePhoto(idx) {
@@ -807,9 +869,20 @@ function removePhoto(idx) {
   renderPhotos();
 }
 
+function removeExistingPhoto(idx) {
+  existingPhotos.splice(idx, 1);
+  renderPhotos();
+}
+
 function renderPhotos() {
   const grid = document.getElementById("photo-preview-grid");
   grid.innerHTML = "";
+  existingPhotos.forEach((src, i) => {
+    const item = document.createElement("div");
+    item.className = "photo-thumb";
+    item.innerHTML = `<img src="${src}" alt=""><span class="thumb-badge">올라간 사진</span><button type="button" onclick="removeExistingPhoto(${i})" title="이 사진 빼기">✕</button>`;
+    grid.appendChild(item);
+  });
   selectedPhotos.forEach((p, i) => {
     const item = document.createElement("div");
     item.className = "photo-thumb";
@@ -947,9 +1020,42 @@ function musicPlayerHtml() {
 <\/script>`;
 }
 
-function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }) {
-  const bodyHtml = renderBodyHtml(rawBody, imagePaths);
-  const desc = rawBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 100);
+function postPhotos(p) {
+  return Array.isArray(p.photos) ? p.photos.filter(Boolean) : [];
+}
+
+function photoPostsOnly(posts) {
+  return posts.filter(p => p.type === "photo" && postPhotos(p).length > 0);
+}
+
+function textPostsOnly(posts) {
+  return posts.filter(p => p.type !== "photo");
+}
+
+function buildPostPageHtml({ id, type, title, author, tag, date, rawBody, photos }) {
+  const isPhoto = type === "photo";
+  const imagePaths = Array.isArray(photos) ? photos : [];
+  const cleanBody = (rawBody || "").trim();
+  const desc = cleanBody
+    ? cleanBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 100)
+    : (isPhoto ? `${title} — 사진 ${imagePaths.length}장` : '');
+  const bodyHtml = renderBodyHtml(cleanBody, isPhoto ? [] : imagePaths);
+  const ogImage = imagePaths.length
+    ? `\n<meta property="og:image" content="https://yoonnkim.com/${imagePaths[0]}">`
+    : '';
+  const galleryHtml = isPhoto && imagePaths.length
+    ? `
+    <div class="photo-stack">
+${imagePaths.map((src, i) => `      <figure><img src="../${src}" alt="${escapeHtml(title)} 사진 ${i + 1}" loading="lazy"></figure>`).join('\n')}
+    </div>`
+    : '';
+  const captionHtml = cleanBody ? `
+    <div class="prose">
+      ${bodyHtml}
+    </div>` : '';
+  const backHref = isPhoto ? '../photos.html' : '../index.html';
+  const backLabel = isPhoto ? '← 사진 게시판' : '← 글 목록';
+  const countText = isPhoto ? ` · 사진 ${imagePaths.length}장` : '';
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -962,7 +1068,7 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
 <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="${escapeHtml(title)}">
-<meta property="og:url" content="https://yoonnkim.com/posts/${id}.html">
+<meta property="og:url" content="https://yoonnkim.com/posts/${id}.html">${ogImage}
 <link rel="canonical" href="https://yoonnkim.com/posts/${id}.html">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -976,7 +1082,7 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
-<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/style.css?v=20261209">
 </head>
 <body>
 
@@ -985,6 +1091,7 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
     <a class="brand" href="../index.html">Yoon &amp; Kim</a>
     <nav class="nav" aria-label="주요 메뉴">
       <a href="../index.html">글</a>
+      <a href="../photos.html">사진</a>
       <a href="../index.html#about">소개</a>
       <a href="../write.html" style="color:var(--accent);">글쓰기</a>
     </nav>
@@ -993,12 +1100,12 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
 
 <main class="wrap">
   <article class="article">
-    <a class="back" href="../index.html">← 글 목록</a>
+    <a class="back" href="${backHref}">${backLabel}</a>
 
-    <span class="eyebrow">${escapeHtml(tag)}</span>
+    <span class="eyebrow">${isPhoto ? '사진 · ' : ''}${escapeHtml(tag)}</span>
     <h1 class="article-title">${escapeHtml(title)}</h1>
     <div class="article-meta" style="display:flex; align-items:center; justify-content:space-between;">
-      <time datetime="${date}">${date.replace(/-/g, '. ')} · 작성자 ${escapeHtml(author)}</time>
+      <time datetime="${date}">${date.replace(/-/g, '. ')} · 작성자 ${escapeHtml(author)}${countText}</time>
       <div style="display:flex; align-items:center; gap:6px;">
         <a href="../write.html?post=${id}" title="이 글 수정하기" aria-label="이 글 수정하기" style="display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:6px; color:var(--muted); background:var(--paper-soft); border:1px solid var(--line); text-decoration:none;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -1008,14 +1115,11 @@ function buildPostPageHtml({ id, title, author, tag, date, rawBody, imagePaths }
         </a>
       </div>
     </div>
-
-    <div class="prose">
-      ${bodyHtml}
-    </div>
+${galleryHtml}${captionHtml}
   </article>
 
   <nav class="pager" aria-label="글 이동">
-    <a href="../index.html">← 글 목록으로</a>
+    <a href="${backHref}">${backLabel}</a>
     <span></span>
   </nav>
 </main>
@@ -1034,7 +1138,30 @@ ${musicPlayerHtml()}
 }
 
 function buildIndexHtml(posts) {
-  const itemsHtml = posts.map(p => `      <li class="post-item">
+  const photoPosts = photoPostsOnly(posts);
+  const textPosts = textPostsOnly(posts);
+  const totalPhotos = photoPosts.reduce((n, p) => n + postPhotos(p).length, 0);
+
+  // 홈 사진 모자이크 — 최신 사진 게시물부터, 게시물당 3장까지, 모두 9장까지
+  const tiles = [];
+  photoPosts.forEach(p => {
+    postPhotos(p).slice(0, 3).forEach(src => tiles.push({ src, post: p }));
+  });
+  const homeTiles = tiles.slice(0, 9);
+  const photoTilesHtml = homeTiles.map(t => `      <li>
+        <a class="photo-tile" href="posts/${t.post.id}.html" aria-label="${escapeHtml(t.post.title)} 사진">
+          <img src="${t.src}" alt="${escapeHtml(t.post.title)}" loading="lazy">
+        </a>
+      </li>`).join('\n');
+
+  const photoSectionHtml = photoPosts.length === 0
+    ? `    <p class="empty">아직 올린 사진이 없어요. <a href="write.html" style="color:var(--accent);">사진 게시판에 첫 장 올리기 →</a></p>`
+    : `    <ul class="photo-mosaic">
+${photoTilesHtml}
+    </ul>
+    <p class="board-more"><a class="more-link" href="photos.html">사진 게시판 전체 보기 →</a></p>`;
+
+  const itemsHtml = textPosts.map(p => `      <li class="post-item">
         <a href="posts/${p.id}.html">
           <div class="post-meta">
             <time datetime="${p.date}">${p.date.replace(/-/g, '. ')}</time>
@@ -1073,7 +1200,7 @@ function buildIndexHtml(posts) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261209">
 </head>
 <body>
 
@@ -1082,6 +1209,7 @@ function buildIndexHtml(posts) {
     <a class="brand" href="index.html">Yoon &amp; Kim</a>
     <nav class="nav" aria-label="주요 메뉴">
       <a href="index.html">글</a>
+      <a href="photos.html">사진</a>
       <a href="#about">소개</a>
       <a href="write.html" style="color:var(--accent);">글쓰기</a>
     </nav>
@@ -1097,10 +1225,18 @@ function buildIndexHtml(posts) {
     </div>
   </section>
 
+  <section class="wrap" id="photos" aria-labelledby="photos-title">
+    <div class="section-head">
+      <h2 id="photos-title">사진</h2>
+      <span>${photoPosts.length === 0 ? '아직 없음' : `사진 ${totalPhotos}장`}</span>
+    </div>
+${photoSectionHtml}
+  </section>
+
   <section class="wrap" aria-labelledby="posts-title">
     <div class="section-head">
       <h2 id="posts-title">글</h2>
-      <span>전체 ${posts.length}편</span>
+      <span>전체 ${textPosts.length}편</span>
     </div>
 
     <ul class="post-list">
@@ -1134,14 +1270,115 @@ ${musicPlayerHtml()}
 </html>`;
 }
 
+function buildPhotosHtml(posts) {
+  const photoPosts = photoPostsOnly(posts);
+  const totalPhotos = photoPosts.reduce((n, p) => n + postPhotos(p).length, 0);
+
+  const albumsHtml = photoPosts.map(p => {
+    const ph = postPhotos(p);
+    const cap = (p.rawBody || '').replace(/[\n\r#>-]/g, ' ').trim();
+    return `    <li>
+      <a class="album-card" href="posts/${p.id}.html">
+        <div class="album-cover">
+          <img src="${ph[0]}" alt="${escapeHtml(p.title)}" loading="lazy">
+          ${ph.length > 1 ? `<span class="album-count">사진 ${ph.length}장</span>` : ''}
+        </div>
+        <div class="album-body">
+          <h3>${escapeHtml(p.title)}</h3>
+          <div class="album-meta">
+            <time datetime="${p.date}">${p.date.replace(/-/g, '. ')}</time>
+            <span>· 작성자 ${escapeHtml(p.author || '윤앤김')}</span>
+          </div>
+          ${cap ? `<p>${escapeHtml(cap)}</p>` : ''}
+        </div>
+      </a>
+    </li>`;
+  }).join('\n');
+
+  const emptyHtml = photoPosts.length === 0
+    ? `    <p class="empty">아직 올린 사진이 없어요. <a href="write.html" style="color:var(--accent);">사진 게시판에 첫 장 올리기 →</a></p>`
+    : `    <ul class="album-list">
+${albumsHtml}
+    </ul>`;
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사진 · 윤앤김</title>
+<meta name="description" content="윤앤김 사진 게시판 — 마음에 남은 장면들을 모아 두는 곳.">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="사진 · 윤앤김">
+<meta property="og:description" content="윤앤김 사진 게시판 — 마음에 남은 장면들을 모아 두는 곳.">
+<meta property="og:url" content="https://yoonnkim.com/photos.html">
+<link rel="canonical" href="https://yoonnkim.com/photos.html">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="윤앤김">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261209">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Yoon &amp; Kim</a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="index.html">글</a>
+      <a href="photos.html" style="color:var(--accent);">사진</a>
+      <a href="index.html#about">소개</a>
+      <a href="write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" aria-labelledby="photos-title">
+    <div class="section-head">
+      <h2 id="photos-title">사진</h2>
+      <span>${photoPosts.length === 0 ? '아직 없음' : `사진 ${totalPhotos}장 · ${photoPosts.length}개`}</span>
+    </div>
+${emptyHtml}
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+${musicPlayerHtml()}
+
+</body>
+</html>`;
+}
+
 async function saveDirectly() {
   const author = document.querySelector('input[name="author"]:checked').value;
   const tag = document.getElementById("post-tag").value.trim() || "일상";
   const title = titleEl.value.trim();
   const rawBody = bodyEl.value.trim();
+  const board = currentBoard();
 
   if (!title) { alert("제목을 입력해 주세요."); titleEl.focus(); return; }
-  if (!rawBody) { alert("내용을 입력해 주세요."); bodyEl.focus(); return; }
+  if (board === "text" && !rawBody) { alert("내용을 입력해 주세요."); bodyEl.focus(); return; }
+  if (board === "photo" && existingPhotos.length + selectedPhotos.length === 0) {
+    alert("사진을 한 장 이상 골라 주세요.");
+    return;
+  }
 
   // 모달 열기 및 진행 상태 표시
   const modal = document.getElementById("done-modal");
@@ -1178,19 +1415,25 @@ async function saveDirectly() {
     const isEdit = Boolean(currentEditId);
     const postId = isEdit ? currentEditId : `post-${Date.now()}`;
     const today = new Date().toISOString().slice(0, 10);
-    const summary = rawBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 85) + '...';
+    let existingPost = allPosts.find(p => p.id === postId);
+    const postDate = isEdit && existingPost && existingPost.date ? existingPost.date : today;
+    const photos = existingPhotos.concat(uploadedImagePaths);
+    const summary = rawBody
+      ? rawBody.replace(/[\n\r#>-]/g, ' ').trim().slice(0, 85) + '...'
+      : `${photos.length}장의 사진`;
 
-    modalDesc.textContent = "글 본문 페이지를 생성하고 있습니다...";
+    modalDesc.textContent = board === "photo" ? "사진 페이지를 만들고 있습니다..." : "글 본문 페이지를 생성하고 있습니다...";
 
     // 3. 포스트 HTML 빌드 및 저장
     const postHtml = buildPostPageHtml({
       id: postId,
+      type: board,
       title: title,
       author: author,
       tag: tag,
-      date: today,
+      date: postDate,
       rawBody: rawBody,
-      imagePaths: uploadedImagePaths
+      photos: photos
     });
 
     await syncBothBranches(`posts/${postId}.html`, postHtml, `[${isEdit ? '수정' : '발행'}] ${title} by ${author}`);
@@ -1198,35 +1441,39 @@ async function saveDirectly() {
     // 4. posts.json 갱신
     modalDesc.textContent = "전체 글 목록과 메인 화면을 갱신하고 있습니다...";
 
-    let existingPost = allPosts.find(p => p.id === postId);
-    if (existingPost) {
-      existingPost.title = title;
-      existingPost.author = author;
-      existingPost.tag = tag;
-      existingPost.summary = summary;
-      existingPost.rawBody = rawBody;
-      if (uploadedImagePaths.length > 0) {
-        existingPost.photos = (existingPost.photos || []).concat(uploadedImagePaths);
-      }
+    let targetPost = allPosts.find(p => p.id === postId);
+    if (targetPost) {
+      targetPost.title = title;
+      targetPost.author = author;
+      targetPost.tag = tag;
+      targetPost.type = board;
+      targetPost.date = postDate;
+      targetPost.summary = summary;
+      targetPost.rawBody = rawBody;
+      targetPost.photos = photos;
     } else {
       allPosts.unshift({
         id: postId,
+        type: board,
         title: title,
         author: author,
         tag: tag,
-        date: today,
+        date: postDate,
         summary: summary,
         rawBody: rawBody,
-        photos: uploadedImagePaths
+        photos: photos
       });
     }
 
     const postsJsonStr = JSON.stringify(allPosts, null, 2);
     await syncBothBranches("posts.json", postsJsonStr, `posts.json 갱신: ${title}`);
 
-    // 5. index.html 갱신
+    // 5. index.html·photos.html 갱신
     const indexHtml = buildIndexHtml(allPosts);
     await syncBothBranches("index.html", indexHtml, `메인 목록 갱신: ${title}`);
+
+    const photosHtml = buildPhotosHtml(allPosts);
+    await syncBothBranches("photos.html", photosHtml, `사진 게시판 갱신: ${title}`);
 
     // 6. 성공 완료 안내
     modalIcon.textContent = "🎉";
@@ -1282,6 +1529,9 @@ async function deletePost() {
     const indexHtml = buildIndexHtml(allPosts);
     await syncBothBranches("index.html", indexHtml, `메인 목록 삭제 반영: ${title}`);
 
+    const photosHtml = buildPhotosHtml(allPosts);
+    await syncBothBranches("photos.html", photosHtml, `사진 게시판 삭제 반영: ${title}`);
+
     renderDropdown();
     selectExistingPost("");
 
@@ -1306,6 +1556,7 @@ function closeModalAndReset() {
   document.getElementById("done-modal").style.display = "none";
   selectExistingPost("");
   selectedPhotos = [];
+  existingPhotos = [];
   renderPhotos();
 }
 </script>

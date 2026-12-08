@@ -408,3 +408,145 @@ a:hover { color: var(--accent); }
   .ytm-head .ytm-btn:hover{color:#d79b78;background:#262220}
 }
 </style>
+
+/* ── 사진 게시판 ────────────────────────────────── */
+.more-link {
+  font-size: 12.5px;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.board-more {
+  margin: 14px 0 0;
+  text-align: right;
+}
+
+.photo-mosaic {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.photo-mosaic li { min-width: 0; }
+
+.photo-tile {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+}
+
+.photo-tile img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.photo-tile:active img { transform: scale(0.985); }
+
+@media (min-width: 640px) {
+  .photo-mosaic { gap: 10px; }
+}
+
+/* 사진 게시물 · 사진첩 */
+.photo-stack {
+  margin: 22px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.photo-stack figure { margin: 0; }
+
+.photo-stack img {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.album-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+}
+
+.album-card {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper-soft);
+  transition: transform 0.2s ease;
+}
+
+.album-card:active { transform: scale(0.995); }
+
+.album-cover {
+  position: relative;
+  background: var(--paper-soft);
+}
+
+.album-cover img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.album-count {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.66);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.album-body { padding: 14px 15px 16px; }
+
+.album-body h3 {
+  font-family: var(--font-serif);
+  font-size: 18.5px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+}
+
+.album-body .album-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.album-body p {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 700px) {
+  .album-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+  }
+}
