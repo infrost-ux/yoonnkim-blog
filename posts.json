@@ -1,5 +1,18 @@
 [
   {
+    "id": "post-1796773177673",
+    "type": "photo",
+    "title": "8시36분",
+    "author": "김",
+    "tag": "일상",
+    "date": "2026-12-08",
+    "summary": "출근 버스...",
+    "rawBody": "출근 버스",
+    "photos": [
+      "images/img-1796773172502-0.jpg"
+    ]
+  },
+  {
     "id": "post-1796772194139",
     "type": "photo",
     "title": "물어본다",
