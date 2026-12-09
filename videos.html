@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영상 · 윤앤김</title>
+<meta name="description" content="윤앤김 영상 게시판 — 마음에 남은 장면들을 영상으로 모아 두는 곳.">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="영상 · 윤앤김">
+<meta property="og:description" content="윤앤김 영상 게시판 — 마음에 남은 장면들을 영상으로 모아 두는 곳.">
+<meta property="og:url" content="https://yoonnkim.com/videos.html">
+<link rel="canonical" href="https://yoonnkim.com/videos.html">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="윤앤김">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261209v2">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Yoon &amp; Kim</a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="index.html">글</a>
+      <a href="photos.html">사진</a>
+      <a href="videos.html" style="color:var(--accent);">영상</a>
+      <a href="index.html#about">소개</a>
+      <a href="write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" aria-labelledby="videos-title">
+    <div class="section-head">
+      <h2 id="videos-title">영상</h2>
+      <span>아직 없음</span>
+    </div>
+    <p class="empty">아직 올린 영상이 없어요. <a href="write.html?board=video" style="color:var(--accent);">영상 게시판에 첫 영상 올리기 →</a></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+<style>
+/* 유튜브 미니 플레이어 — 외부 CSS가 늦게 오더라도 항상 뜨도록 인라인으로 둡니다. */
+.ytm-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;border:1px solid #e5dfd4;background:rgba(251,250,246,0.92);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(28,26,23,0.13);-webkit-tap-highlight-color:transparent;transition:color .18s ease,border-color .18s ease,transform .12s ease}
+.ytm-toggle:hover{color:#9a5b3d;border-color:#dfcdbd}
+.ytm-toggle:active{transform:scale(0.96)}
+.ytm-toggle:focus-visible{outline:2px solid #9a5b3d;outline-offset:3px}
+.ytm-toggle svg{display:block}
+.ytm-toggle .ytm-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#9a5b3d}
+.ytm-toggle .ytm-label{display:inline-block;white-space:nowrap}
+.ytm-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(264px,calc(100vw - 32px));background:#fbfaf6;border:1px solid #e5dfd4;border-radius:14px;box-shadow:0 12px 32px rgba(28,26,23,0.22);overflow:hidden;display:none}
+.ytm-panel.is-open{display:block}
+.ytm-head{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid #efe8db;background:#fbfaf6}
+.ytm-title{flex:1;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.02em;color:#3b3733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm-head .ytm-btn{flex:none;border:0;background:transparent;color:#8c857b;font-family:inherit;font-size:11.5px;font-weight:600;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytm-head .ytm-btn:hover{color:#9a5b3d;background:#f3ede2}
+.ytm-head .ytm-btn:focus-visible{outline:2px solid #9a5b3d;outline-offset:1px}
+.ytm-frame{display:block;width:100%;height:150px;border:0;background:#141210}
+@supports (aspect-ratio:16/9){.ytm-frame{height:auto;aspect-ratio:16/9}}
+.has-ytm .site-footer{padding-bottom:104px}
+@media (prefers-color-scheme: dark){
+  .ytm-toggle{background:rgba(27,25,23,0.88);border-color:#2c2925;color:#d6cfc4;box-shadow:0 4px 18px rgba(0,0,0,0.5)}
+  .ytm-toggle:hover{color:#d79b78;border-color:#3a352f}
+  .ytm-toggle .ytm-icon{color:#d79b78}
+  .ytm-toggle:focus-visible{outline-color:#d79b78}
+  .ytm-panel{background:#1b1917;border-color:#2c2925;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
+  .ytm-head{background:#1b1917;border-color:#2c2925}
+  .ytm-title{color:#d6cfc4}
+  .ytm-head .ytm-btn{color:#8f877c}
+  .ytm-head .ytm-btn:hover{color:#d79b78;background:#262220}
+}
+</style>
+<div id="ytm-panel" class="ytm-panel" role="dialog" aria-label="배경음악 유튜브 플레이어" aria-hidden="true">
+  <div class="ytm-head">
+    <span class="ytm-title">화양연화 · Yumeji's Theme</span>
+    <button id="ytm-collapse" class="ytm-btn" type="button" title="플레이어 접기">접기</button>
+    <button id="ytm-close" class="ytm-btn" type="button" title="플레이어 닫기">닫기</button>
+  </div>
+  <iframe id="ytm-frame" class="ytm-frame" title="화양연화 OST — Yumeji's Theme" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+</div>
+<button id="ytm-toggle" class="ytm-toggle" type="button" aria-expanded="false" aria-label="화양연화 OST 재생" title="화양연화 OST (유튜브)">
+  <span class="ytm-icon" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .74.8 1.2 1.44.83l11.06-6.8a.98.98 0 0 0 0-1.66L9.44 4.37A.98.98 0 0 0 8 5.2z"/></svg>
+  </span>
+  <span class="ytm-label">음악</span>
+</button>
+<script>
+(function () {
+  var VIDEO_ID = '39Qdzx_Ge-g';
+  var KEY = 'yoonnkim-ytm-open';
+  var panel = document.getElementById('ytm-panel');
+  var frame = document.getElementById('ytm-frame');
+  var btn = document.getElementById('ytm-toggle');
+  var collapseBtn = document.getElementById('ytm-collapse');
+  var closeBtn = document.getElementById('ytm-close');
+  if (!panel || !frame || !btn || !collapseBtn || !closeBtn) return;
+  document.body.classList.add('has-ytm');
+
+  function src(autoplay) {
+    return 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+      '?rel=0&loop=1&playlist=' + VIDEO_ID + '&playsinline=1' + (autoplay ? '&autoplay=1' : '');
+  }
+  function paint(open) {
+    panel.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    btn.style.display = open ? 'none' : '';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { sessionStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+  }
+  function openPlayer(autoplay) {
+    if (!frame.getAttribute('src')) frame.src = src(autoplay);
+    paint(true);
+  }
+
+  btn.addEventListener('click', function () { openPlayer(true); });
+  collapseBtn.addEventListener('click', function () { paint(false); });
+  closeBtn.addEventListener('click', function () {
+    frame.removeAttribute('src');
+    paint(false);
+  });
+
+  var want = false;
+  try { want = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (want) openPlayer(false); // 재생은 하지 않고 플레이어만 열어 둔다 (브라우저 자동재생 정책)
+})();
+</script>
+
+</body>
+</html>
