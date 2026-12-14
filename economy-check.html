@@ -6,17 +6,35 @@
 <title>economy.html 화면 확인용 (임시)</title>
 <style>
   html, body { margin: 0; padding: 0; background: #d9d4ca; }
-  .row { display: flex; gap: 12px; align-items: flex-start; }
-  .frame { width: 390px; }
-  .frame.small { width: 320px; }
+  #strip { display: flex; gap: 8px; align-items: flex-start; }
   iframe { display: block; border: 0; background: #fbfaf6; }
 </style>
 </head>
 <body>
-<div class="row">
-  <div class="frame"><iframe id="m390" src="economy.html?chk=3" width="390" height="844"></iframe></div>
-  <div class="frame small"><iframe id="m320" src="economy.html?chk=3" width="320" height="844"></iframe></div>
-</div>
-<iframe id="d1280" src="economy.html?chk=3" width="1280" height="2400"></iframe>
+<div id="strip"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var w = parseInt(q.get('w') || '390', 10);
+  var docH = parseInt(q.get('h') || '3000', 10);
+  var sliceH = parseInt(q.get('slice') || '844', 10);
+  var strip = document.getElementById('strip');
+  var maxCols = Math.floor(1900 / (w + 8));
+  var count = Math.min(maxCols, Math.ceil(docH / sliceH));
+  for (var i = 0; i < count; i++) {
+    var f = document.createElement('iframe');
+    f.width = w;
+    f.height = sliceH;
+    f.setAttribute('scrolling', 'no');
+    f.src = 'economy.html?chk=' + w + '-' + i;
+    f.dataset.off = String(i * sliceH);
+    strip.appendChild(f);
+    f.addEventListener('load', function () {
+      var off = parseInt(this.dataset.off, 10);
+      try { this.contentWindow.scrollTo(0, off); } catch (e) {}
+    });
+  }
+})();
+</script>
 </body>
 </html>
