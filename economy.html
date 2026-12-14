@@ -542,8 +542,13 @@
   }
   function shortNum(v) {
     var a = Math.abs(v);
-    if (a >= 10000) return (v / 10000).toFixed(a >= 100000 ? 0 : 1) + '만';
+    if (a >= 10000) return (v / 10000).toFixed(1) + '만';
     return Math.round(v).toLocaleString('ko-KR');
+  }
+  function refreshM2Delta() {
+    var d = S.m2 - S.prevM2;
+    S.stats.dM2 = d;
+    S.stats.m2Pct = S.prevM2 > 0 ? d / S.prevM2 : 0;
   }
   function farmEff(n) { return n <= 0 ? 0 : Math.max(0.35, 1 - 0.08 * (n - 1)); }
   function fishEff(n) { return n <= 0 ? 0 : Math.max(0.30, 1 - 0.10 * (n - 1)); }
@@ -563,7 +568,7 @@
     return {
       F: 3, Sf: 2, prod: 0, cons: 0, surplus: 0,
       price: 100, prevPrice: 100, dM2: 0, m2Pct: 0, inflPct: 0,
-      out: 0, riceOut: 0, fishOut: 0, shortage: [],
+      out: 0, outGrowth: 0, riceOut: 0, fishOut: 0, shortage: [],
       weather: 1, luck: 1, perCapCons: 0, moneyNote: '', priceNote: ''
     };
   }
@@ -607,7 +612,7 @@
     S.turn += 1;
 
     var priceBefore = priceIndex();
-    var m2Before = S.m2;
+    var m2Last = S.prevM2;
     var prevOut = S.stats.out || 0;
 
     /* 1) 통화 정책 — 신용창조 / 부채 상환 */
@@ -683,9 +688,9 @@
 
     var priceNote;
     if (priceAfter - priceBefore > priceBefore * 0.004) {
-      priceNote = 'M2가 실질 생산보다 빠르게 늘어 물가를 밀어 올렸습니다';
+      priceNote = '돈(M2)이 물건(생산)보다 많아져 물가가 올랐습니다';
     } else if (priceBefore - priceAfter > priceBefore * 0.004) {
-      priceNote = '생산이 통화량보다 늘어 물가가 내렸습니다';
+      priceNote = '물건(생산)이 돈(M2)보다 많아져 물가가 내렸습니다';
     } else {
       priceNote = '통화량과 생산이 비슷하게 움직여 물가는 거의 그대로입니다';
     }
@@ -694,9 +699,9 @@
       F: F, Sf: Sf,
       prod: totProd, cons: totCons, surplus: totSurplus,
       price: priceAfter, prevPrice: priceBefore,
-      dM2: S.m2 - m2Before, m2Pct: m2Growth,
+      dM2: S.m2 - m2Last, m2Pct: m2Growth,
       inflPct: priceBefore > 0 ? (priceAfter - priceBefore) / priceBefore : 0,
-      out: outBase, riceOut: riceOut, fishOut: fishOut, shortage: shortage,
+      out: outBase, outGrowth: outGrowth, riceOut: riceOut, fishOut: fishOut, shortage: shortage,
       weather: weather, luck: luck, perCapCons: perCapCons,
       moneyNote: moneyNote, priceNote: priceNote
     };
@@ -718,19 +723,20 @@
 
   function writeTurnLog() {
     var st = S.stats;
-    var wPct = Math.round((st.weather - 1) * 100);
-    var lPct = Math.round((st.luck - 1) * 100);
+    var wPct = Math.round(Math.abs(st.weather - 1) * 100);
+    var lPct = Math.round(Math.abs(st.luck - 1) * 100);
     var weatherText = st.weather > 1.03 ? '쌀 풍작(날씨 ＋' + wPct + '%)'
-      : (st.weather < 0.97 ? '쌀 흉작(날씨 ' + wPct + '%)' : '쌀은 평년작');
+      : (st.weather < 0.97 ? '쌀 흉작(날씨 −' + wPct + '%)' : '쌀은 평년작');
     var luckText = st.luck > 1.04 ? '생선 풍어(조황 ＋' + lPct + '%)'
-      : (st.luck < 0.96 ? '생선 흉어(조황 ' + lPct + '%)' : '생선은 평년 조황');
+      : (st.luck < 0.96 ? '생선 흉어(조황 −' + lPct + '%)' : '생선은 평년 조황');
 
     var head = '농부 ' + st.F + '·어부 ' + st.Sf + ' — ' + weatherText + ', ' + luckText +
       '. 생산 ' + won(st.prod) + ' · 소모 ' + won(st.cons) + ' · 잉여 ' + signedWon(st.surplus) + '.';
 
     var meta = [];
     meta.push(st.moneyNote ? st.moneyNote : '통화량은 그대로(M2 ' + won(S.m2) + ')입니다');
-    meta.push('M2 ' + signedPct(st.m2Pct) + ' · 물가 ' + st.price.toFixed(1) + '(' + signedPct(st.inflPct) + ')');
+    meta.push('M2 ' + signedPct(st.m2Pct) + ' · 생산 ' + signedPct(st.outGrowth || 0) +
+      ' · 물가 ' + st.price.toFixed(1) + '(' + signedPct(st.inflPct) + ')');
     meta.push(st.priceNote);
     if (st.shortage.length) {
       meta.push('⚠ ' + st.shortage.join('·') + ' 공급이 모자라 1인당 배급이 줄었습니다');
@@ -740,7 +746,7 @@
     }
 
     var tone = st.surplus >= 0 ? 'up' : 'down';
-    addLog(S.turn, tone, head, meta.join('. '));
+    addLog(S.turn, tone, head, meta.join('. ') + '.');
   }
 
   /* ── 화면 그리기 ───────────────────────────── */
@@ -942,7 +948,6 @@
     /* 100 기준선 */
     if (range[0] < 100 && range[1] > 100) {
       s += '<line class="base-line" x1="' + padL + '" y1="' + Y(100).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + Y(100).toFixed(1) + '"/>';
-      s += '<text x="' + (W - padR + 7) + '" y="' + (Y(100) + 3.2).toFixed(1) + '" text-anchor="start">100</text>';
     }
 
     /* 면적 */
@@ -963,7 +968,7 @@
   /* ── 정책 동작 ─────────────────────────────── */
   function issue() {
     S.m2 += P.issue;
-    S.stats.dM2 += P.issue;
+    refreshM2Delta();
     addLog(S.turn, 'note', '중앙은행이 ' + won(P.issue) + '을 새로 발행했습니다.',
       'M2가 ' + won(S.m2) + '이 되었습니다. 생산은 그대로인데 돈만 늘면 다음 턴 물가가 밀려 올라갑니다.');
     render();
@@ -977,7 +982,7 @@
       return;
     }
     S.m2 -= amt;
-    S.stats.dM2 -= amt;
+    refreshM2Delta();
     addLog(S.turn, 'note', '중앙은행이 ' + won(amt) + '을 거두어들였습니다.',
       'M2가 ' + won(S.m2) + '이 되었습니다. 돈이 줄면 다음 턴 물가가 내려앉습니다.');
     render();
@@ -988,7 +993,7 @@
     else S.fishTech += P.techGain;
     S.m2 += P.techCost;
     S.debt += P.techCost;
-    S.stats.dM2 += P.techCost;
+    refreshM2Delta();
     var label = job === 'farm' ? '농업' : '어업';
     var tech = job === 'farm' ? S.farmTech : S.fishTech;
     addLog(S.turn, 'note', label + ' 기술에 ' + won(P.techCost) + '을 투자했습니다.',
@@ -1002,7 +1007,7 @@
     if (!p) return;
     p.job = p.job === 'farm' ? 'fish' : 'farm';
     var c = counts();
-    addLog(S.turn, 'note', p.name + '이(가) ' + (p.job === 'farm' ? '농부' : '어부') + '로 전직했습니다.',
+    addLog(S.turn, 'note', p.name + ' — ' + (p.job === 'farm' ? '농부' : '어부') + '로 전직했습니다.',
       '이제 농부 ' + c.farm + '명·어부 ' + c.fish + '명. 한쪽으로 몰리면 땅과 바다의 한계 생산성이 떨어져 다음 턴 생산과 값이 달라집니다.');
     render();
   }
