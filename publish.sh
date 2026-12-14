@@ -17,6 +17,8 @@ git push origin main
 git fetch --quiet origin gh-pages || true
 if git diff --quiet HEAD origin/gh-pages; then
   echo "gh-pages: 이미 같은 내용입니다."
+elif git push origin main:gh-pages 2>/dev/null; then
+  echo "gh-pages: 올렸습니다."
 else
   CHANGED_LIST="$(mktemp)"
   git diff --name-only HEAD^ HEAD > "$CHANGED_LIST" 2>/dev/null || true
