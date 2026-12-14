@@ -1,5 +1,19 @@
 [
   {
+    "id": "post-1797215332145",
+    "type": "text",
+    "title": "음악 기능 확인용 (곧 삭제)",
+    "author": "윤",
+    "tag": "일상",
+    "date": "2026-12-14",
+    "summary": "글마다 유튜브 음악을 붙이는 기능을 확인하는 임시 글입니다. 확인 후 바로 지웁니다....",
+    "rawBody": "글마다 유튜브 음악을 붙이는 기능을 확인하는 임시 글입니다. 확인 후 바로 지웁니다.",
+    "photos": [],
+    "videos": [],
+    "musicYoutubeId": "39Qdzx_Ge-g",
+    "musicUrl": "https://youtu.be/39Qdzx_Ge-g"
+  },
+  {
     "id": "post-1796954448301",
     "type": "photo",
     "title": "시작과 끝",
