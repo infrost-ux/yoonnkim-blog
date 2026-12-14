@@ -691,12 +691,18 @@
     var priceAfter = priceIndex();
 
     var priceNote;
-    if (priceAfter - priceBefore > priceBefore * 0.004) {
+    var dPrice = priceBefore > 0 ? (priceAfter - priceBefore) / priceBefore : 0;
+    if (dPrice > 0.004) {
       priceNote = '돈(M2)이 물건(생산)보다 많아져 물가가 올랐습니다';
-    } else if (priceBefore - priceAfter > priceBefore * 0.004) {
+    } else if (dPrice < -0.004) {
       priceNote = '물건(생산)이 돈(M2)보다 많아져 물가가 내렸습니다';
     } else {
       priceNote = '통화량과 생산이 비슷하게 움직여 물가는 거의 그대로입니다';
+    }
+    if (gapRice < -0.2 || gapFish < -0.2) {
+      priceNote += ' 쌀·생선이 남아 값이 내려앉은 몫도 있습니다';
+    } else if (gapRice > 0.2 || gapFish > 0.2) {
+      priceNote += ' 모자란 품목의 값이 뛴 몫도 있습니다';
     }
 
     S.stats = {
