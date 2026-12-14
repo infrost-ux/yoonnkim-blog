@@ -26,7 +26,7 @@
     f.width = w;
     f.height = sliceH;
     f.setAttribute('scrolling', 'no');
-    f.src = 'economy.html?chk=' + w + '-' + i;
+    f.src = 'economy.html?chk=' + w + '-' + i + '&v=' + (q.get('v') || '0');
     f.dataset.off = String(i * sliceH);
     strip.appendChild(f);
     f.addEventListener('load', function () {
