@@ -31,7 +31,14 @@
     strip.appendChild(f);
     f.addEventListener('load', function () {
       var off = parseInt(this.dataset.off, 10);
-      try { this.contentWindow.scrollTo(0, off); } catch (e) {}
+      try {
+        this.contentWindow.scrollTo(0, off);
+        var doc = this.contentDocument;
+        ['.ytm-toggle', '.ytm-panel'].forEach(function (sel) {
+          var el = doc.querySelector(sel);
+          if (el) el.style.display = 'none';
+        });
+      } catch (e) {}
     });
   }
 })();
