@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원주율 유리다리 · 윤앤김</title>
+<meta name="description" content="윤앤김 미니게임 — 0부터 9까지, 원주율의 다음 숫자만이 버티는 유리다리. 한 칸씩 밟아 다리를 건너 보세요.">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070a0d" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="원주율 유리다리 · 윤앤김">
+<meta property="og:description" content="0부터 9까지, 원주율의 다음 숫자만이 버팁니다. 유리가 부서지면 아래는 아무것도 없습니다.">
+<meta property="og:url" content="https://yoonnkim.com/game.html">
+<link rel="canonical" href="https://yoonnkim.com/game.html">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="윤앤김">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261214v1">
+<style>
+/* ══ 원주율 유리다리 ══════════════════════════════════════════ */
+.game-page { --mint: #7ff3cf; --mint-deep: #22c79b; --danger: #ff5d80; --glass-ink: #eafafc; }
+
+.game-hero { padding: 34px 0 26px; border-bottom: 1px solid var(--line); }
+.game-hero h1 {
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(30px, 6.4vw, 44px); line-height: 1.16;
+  letter-spacing: -0.02em; margin: 12px 0 0;
+}
+.game-hero p { margin: 14px 0 0; color: var(--muted); font-size: 15px; line-height: 1.78; max-width: 38em; }
+
+.game-main { padding-top: 26px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── 판 ─────────────────────────────────────── */
+.board {
+  position: relative; overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(14px, 2.6vw, 22px);
+  background:
+    radial-gradient(120% 70% at 50% -10%, #16242d 0%, #0a1015 44%, #06090c 100%);
+  box-shadow:
+    0 30px 64px -32px rgba(14, 24, 30, 0.8),
+    0 0 0 1px rgba(140, 200, 210, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #dfeff3;
+  font-family: var(--font-sans);
+}
+.board::after {
+  content: ''; position: absolute; inset: 0; border-radius: 22px; pointer-events: none;
+  background: radial-gradient(80% 60% at 50% 0%, rgba(120, 220, 235, 0.05), rgba(0, 0, 0, 0) 70%);
+}
+
+.hud { display: flex; align-items: flex-end; flex-wrap: wrap; gap: clamp(14px, 3vw, 26px); }
+.hud-block { display: flex; flex-direction: column; gap: 3px; }
+.hud-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.18em;
+  text-transform: uppercase; color: rgba(214, 238, 243, 0.46);
+}
+.hud-value {
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(21px, 4.4vw, 28px); line-height: 1;
+  color: #f2fbfd; letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hud-value .unit {
+  font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+  letter-spacing: 0; color: rgba(214, 238, 243, 0.5); margin-left: 3px;
+}
+.hud-actions { display: flex; gap: 8px; margin-left: auto; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(160, 215, 225, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfe8ee; font-family: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+.chip:hover { border-color: rgba(127, 243, 207, 0.5); color: var(--mint); }
+.chip:active { transform: scale(0.96); }
+.chip:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.chip[aria-pressed="false"] { color: rgba(214, 238, 243, 0.4); }
+.chip svg { display: block; }
+
+/* ── 지나온 다리 ─────────────────────────────── */
+.walkway-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(150, 200, 210, 0.12); }
+.walkway {
+  display: flex; align-items: flex-end; gap: 4px;
+  overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;
+}
+.walkway::-webkit-scrollbar { display: none; }
+.plank {
+  flex: 1 0 7px; height: 14px; border-radius: 3px;
+  background: rgba(180, 220, 230, 0.08);
+  border: 1px solid rgba(160, 210, 220, 0.1);
+  position: relative; overflow: hidden;
+  transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.plank-d {
+  display: none; font-family: var(--font-serif); font-size: 9px; line-height: 12px;
+  font-weight: 600; text-align: center; color: #04231a;
+}
+.plank.is-done {
+  background: linear-gradient(180deg, rgba(140, 250, 215, 0.9), rgba(40, 190, 150, 0.6));
+  border-color: rgba(130, 250, 210, 0.55);
+  box-shadow: 0 0 10px rgba(80, 230, 190, 0.45);
+}
+.plank.is-next {
+  background: rgba(220, 245, 250, 0.16);
+  border-color: rgba(220, 245, 250, 0.45);
+  animation: plankPulse 2.4s ease-in-out infinite;
+}
+.plank.is-goal { border-color: rgba(255, 205, 150, 0.5); }
+.plank.is-goal::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+  background: rgba(255, 214, 160, 0.85); box-shadow: 0 0 8px rgba(255, 200, 140, 0.9);
+}
+@keyframes plankPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@media (min-width: 560px) { .plank-d { display: block; } }
+
+.walkway-meta {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  font-size: 10.5px; letter-spacing: 0.06em; color: rgba(214, 238, 243, 0.38);
+}
+
+/* ── 지나온 숫자 ─────────────────────────────── */
+.trail-wrap {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(150, 200, 210, 0.12);
+}
+.trail-label {
+  flex: none; font-size: 10px; font-weight: 600; letter-spacing: 0.16em;
+  text-transform: uppercase; color: rgba(214, 238, 243, 0.42);
+}
+.trail {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px;
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  font-family: var(--font-serif); font-size: clamp(15px, 3.6vw, 20px);
+  color: #bfe6ec; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+.trail::-webkit-scrollbar { display: none; }
+.td { display: inline-block; }
+.td-whole { font-size: 1.34em; font-weight: 600; color: #eaf9fb; }
+.td-sep { color: rgba(190, 230, 236, 0.42); }
+.td-q { color: rgba(190, 230, 236, 0.32); animation: qPulse 1.9s ease-in-out infinite; }
+.td.is-new {
+  color: var(--mint); text-shadow: 0 0 14px rgba(110, 240, 198, 0.65);
+  animation: digitPop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes qPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+@keyframes digitPop { from { transform: translateY(8px) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── 무대 ─────────────────────────────────────── */
+.stage {
+  position: relative; overflow: hidden;
+  margin-top: clamp(10px, 2vw, 16px);
+  border-radius: 16px;
+  padding: clamp(12px, 2.4vw, 20px) clamp(10px, 2.4vw, 20px) 52px;
+  background:
+    radial-gradient(130% 80% at 50% 118%, rgba(255, 190, 120, 0.17) 0%, rgba(255, 150, 80, 0.04) 32%, rgba(6, 9, 12, 0) 64%),
+    radial-gradient(100% 70% at 50% -12%, rgba(90, 200, 220, 0.16) 0%, rgba(8, 12, 16, 0) 62%),
+    linear-gradient(180deg, #070b0f 0%, #0a1015 55%, #04070a 100%);
+  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(180, 230, 240, 0.08);
+}
+.stage::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 52px;
+  background: linear-gradient(180deg, rgba(255, 180, 110, 0.09), rgba(0, 0, 0, 0.9));
+  pointer-events: none;
+}
+.stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(70% 55% at 50% 45%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55) 100%);
+}
+.ledge {
+  position: absolute; left: 7%; right: 7%; bottom: 18px; height: 5px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(180, 220, 230, 0), rgba(220, 245, 250, 0.34) 20%, rgba(220, 245, 250, 0.34) 80%, rgba(180, 220, 230, 0));
+  box-shadow: 0 0 18px rgba(160, 220, 235, 0.35);
+  pointer-events: none;
+}
+.stage.is-shaking { animation: stageShake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes stageShake {
+  10%, 90% { transform: translate3d(-2px, 1px, 0); }
+  20%, 80% { transform: translate3d(4px, -2px, 0); }
+  30%, 50%, 70% { transform: translate3d(-7px, 2px, 0); }
+  40%, 60% { transform: translate3d(7px, -1px, 0); }
+}
+
+.step-live { position: relative; z-index: 3; }
+.step { width: 100%; }
+.step-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: clamp(9px, 1.8vw, 13px); }
+.step-no { font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(214, 238, 243, 0.55); }
+.step-note { font-size: 11.5px; color: rgba(214, 238, 243, 0.42); }
+.step.is-entering { animation: stepIn 0.46s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.step.is-leaving { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; animation: stepOut 0.34s ease-in both; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(20px) scale(0.975); } to { opacity: 1; transform: none; } }
+@keyframes stepOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-22px) scale(0.965); } }
+
+/* ── 유리판 ───────────────────────────────────── */
+.panes { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(6px, 1.5vw, 12px); }
+.pane {
+  position: relative; isolation: isolate;
+  aspect-ratio: 1 / 1.12;
+  padding: 0; border-radius: 11px;
+  border: 1px solid rgba(188, 236, 243, 0.26);
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.055) 34%, rgba(96, 182, 198, 0.13) 60%, rgba(255, 255, 255, 0.035) 100%);
+  color: var(--glass-ink);
+  font-family: var(--font-serif); font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -12px 22px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 24px rgba(0, 0, 0, 0.55);
+  cursor: pointer; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.3s ease, opacity 0.3s ease;
+}
+.pane::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, 0.1) 100%);
+}
+.pane-digit { position: relative; z-index: 2; font-size: clamp(19px, 5.2vw, 34px); line-height: 1; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 2px rgba(255, 255, 255, 0.3); }
+@media (hover: hover) {
+  .pane:hover:not(.is-safe):not(.is-cracked):not(.is-broken) {
+    transform: translateY(-2px);
+    border-color: rgba(140, 240, 225, 0.62);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -12px 22px rgba(0, 0, 0, 0.3),
+      0 0 22px rgba(110, 230, 215, 0.35),
+      0 14px 26px rgba(0, 0, 0, 0.55);
+  }
+}
+.pane:active:not(.is-safe):not(.is-broken) { transform: translateY(1px) scale(0.986); }
+.pane:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.pane.is-faded { opacity: 0.24; }
+
+/* 정답 — 강화유리 */
+.pane.is-safe {
+  border-color: rgba(130, 250, 210, 0.9);
+  background: linear-gradient(158deg, rgba(190, 255, 235, 0.32), rgba(90, 230, 190, 0.2) 46%, rgba(255, 255, 255, 0.1));
+  box-shadow:
+    0 0 0 1px rgba(120, 250, 205, 0.5),
+    0 0 34px rgba(90, 240, 195, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  animation: safeGlow 0.9s ease both;
+}
+@keyframes safeGlow {
+  0% { transform: scale(0.97); }
+  45% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.prints { position: absolute; inset: auto 0 14%; height: 26%; z-index: 3; opacity: 0; transition: opacity 0.25s ease; }
+.pane.is-safe .prints { opacity: 1; }
+.prints i {
+  position: absolute; width: 25%; height: 58%; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(6, 40, 32, 0.6), rgba(6, 40, 32, 0.1) 70%);
+  box-shadow: inset 0 0 0 1px rgba(170, 255, 230, 0.45);
+}
+.prints i:nth-child(1) { left: 22%; bottom: 0; transform: rotate(-7deg); }
+.prints i:nth-child(2) { right: 22%; bottom: 30%; transform: rotate(7deg); }
+
+/* 정답 공개 (추락 후) */
+.pane.is-reveal {
+  opacity: 1 !important;
+  border-color: rgba(130, 250, 210, 0.85);
+  background: linear-gradient(158deg, rgba(160, 250, 225, 0.26), rgba(60, 200, 165, 0.16));
+  box-shadow: 0 0 0 1px rgba(120, 250, 205, 0.4), 0 0 26px rgba(90, 240, 195, 0.45);
+}
+.pane.is-reveal .pane-digit { color: #c8ffec; text-shadow: 0 0 18px rgba(120, 250, 205, 0.8); }
+.panes.is-revealed .pane:not(.is-reveal):not(.is-broken) { opacity: 0.2; }
+
+/* 오답 — 균열과 파손 */
+.crack { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; opacity: 0; pointer-events: none; transition: opacity 0.1s ease; }
+.pane.is-cracked .crack { opacity: 1; }
+.crack path {
+  fill: none; stroke: rgba(255, 255, 255, 0.96); stroke-width: 1.5; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 5px rgba(170, 240, 255, 0.9));
+}
+.pane.is-cracked .crack path { animation: crackDraw 0.3s ease-out both; }
+.pane.is-cracked .crack path:nth-child(1) { animation-delay: 0ms; }
+.pane.is-cracked .crack path:nth-child(2) { animation-delay: 30ms; }
+.pane.is-cracked .crack path:nth-child(3) { animation-delay: 55ms; }
+.pane.is-cracked .crack path:nth-child(4) { animation-delay: 80ms; }
+.pane.is-cracked .crack path:nth-child(5) { animation-delay: 100ms; }
+.pane.is-cracked .crack path:nth-child(6) { animation-delay: 120ms; }
+.pane.is-cracked .crack path:nth-child(7) { animation-delay: 140ms; }
+@keyframes crackDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.pane.is-cracked {
+  border-color: rgba(255, 90, 120, 0.8);
+  box-shadow: 0 0 30px rgba(255, 60, 100, 0.5), inset 0 0 26px rgba(255, 70, 110, 0.35);
+}
+.pane.is-broken { animation: paneDrop 0.62s cubic-bezier(0.45, 0.05, 0.7, 1) forwards; pointer-events: none; }
+@keyframes paneDrop {
+  0% { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+  22% { transform: translateY(7px) rotate(-2deg) scale(0.99); opacity: 0.92; }
+  100% { transform: translateY(150px) rotate(9deg) scale(0.86); opacity: 0; filter: blur(3px); }
+}
+
+.shard {
+  position: absolute; z-index: 6; pointer-events: none;
+  background: linear-gradient(140deg, rgba(235, 255, 255, 0.9), rgba(150, 215, 230, 0.35) 55%, rgba(255, 255, 255, 0.6));
+  border: 1px solid rgba(235, 255, 255, 0.75);
+  clip-path: polygon(12% 0, 100% 22%, 78% 100%, 0 74%);
+  box-shadow: 0 0 10px rgba(190, 240, 255, 0.7);
+  animation: shardFly 0.85s cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}
+@keyframes shardFly {
+  0% { transform: translate3d(0, 0, 0) rotate(0) scale(1); opacity: 1; }
+  100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)) scale(0.38); opacity: 0; }
+}
+
+/* ── 캐릭터 ───────────────────────────────────── */
+.walker {
+  position: absolute; left: 50%; top: calc(100% - 20px);
+  width: 18px; height: 30px; margin: 0; z-index: 5; pointer-events: none;
+  transform: translate(-50%, -100%);
+  color: var(--mint);
+  filter: drop-shadow(0 0 9px rgba(110, 240, 198, 0.75));
+  transition: left 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.2s ease;
+}
+.walker svg { display: block; }
+.walker.is-hidden { opacity: 0; transition: opacity 0.16s ease; }
+.walker.is-falling {
+  transform: translate(-50%, -100%) translateY(140px) rotate(38deg) scale(0.68);
+  opacity: 0;
+  transition: transform 0.95s cubic-bezier(0.4, 0.05, 0.85, 0.4), opacity 0.95s ease;
+}
+
+.board-hint { margin: 14px 2px 0; font-size: 12px; line-height: 1.7; color: rgba(214, 238, 243, 0.42); }
+.board-hint kbd {
+  display: inline-block; min-width: 16px; padding: 1px 4px; margin: 0 1px;
+  border-radius: 4px; border: 1px solid rgba(190, 225, 235, 0.25);
+  background: rgba(255, 255, 255, 0.05); font-family: inherit; font-size: 11px;
+  color: rgba(230, 248, 252, 0.8);
+}
+.board-foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px;
+  margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(150, 200, 210, 0.1);
+  font-size: 10.5px; color: rgba(214, 238, 243, 0.3);
+}
+
+/* ── 결과 화면 ────────────────────────────────── */
+.over {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(14px, 3vw, 26px);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(6, 10, 14, 0.82), rgba(2, 4, 6, 0.96));
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  opacity: 0; transition: opacity 0.32s ease;
+}
+.over[hidden] { display: none; }
+.over.is-open { opacity: 1; }
+.over-card {
+  width: 100%; max-width: 420px; text-align: center; color: #e6f6f9;
+  border-radius: 16px; padding: clamp(18px, 3.4vw, 26px) clamp(16px, 3vw, 24px);
+  background: linear-gradient(180deg, rgba(18, 32, 38, 0.92), rgba(8, 13, 17, 0.94));
+  border: 1px solid rgba(150, 215, 225, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transform: translateY(10px) scale(0.985);
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.over.is-open .over-card { transform: none; }
+.over-eyebrow { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+.over.is-fail .over-eyebrow { color: var(--danger); }
+.over.is-win .over-eyebrow { color: var(--mint); }
+.over-title { font-family: var(--font-serif); font-weight: 600; font-size: clamp(22px, 5vw, 27px); line-height: 1.3; margin: 8px 0 0; color: #f4fdfe; }
+.over-sub { margin: 10px 0 0; font-size: 13.5px; line-height: 1.7; color: rgba(214, 238, 243, 0.62); }
+.over-stats { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.stat { flex: 1 1 118px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(160, 215, 225, 0.12); }
+.stat-label { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(214, 238, 243, 0.48); }
+.stat-value { display: block; font-family: var(--font-serif); font-size: 23px; line-height: 1.2; margin-top: 3px; color: #eaf9fb; }
+.stat-value.is-answer { font-size: 30px; color: var(--mint); text-shadow: 0 0 16px rgba(110, 240, 198, 0.55); }
+.over-digits { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; margin-top: 14px; font-family: var(--font-serif); font-size: 14.5px; color: rgba(200, 232, 238, 0.7); }
+.over-digits .od.is-answer { color: var(--mint); font-weight: 600; text-shadow: 0 0 12px rgba(110, 240, 198, 0.6); }
+.over-digits .od-sep { color: rgba(190, 230, 236, 0.4); }
+.over-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.over-btn {
+  border: 0; border-radius: 999px; padding: 12px 22px;
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.over-btn:active { transform: scale(0.97); }
+.over-btn-primary { background: var(--mint); color: #04231a; box-shadow: 0 10px 26px rgba(80, 230, 190, 0.32); }
+.over-btn-primary:hover { background: #97f8da; }
+.over-btn-ghost { background: transparent; border: 1px solid rgba(160, 215, 225, 0.28); color: #d8eef2; }
+.over-btn-ghost:hover { border-color: rgba(127, 243, 207, 0.5); color: var(--mint); }
+.over-btn:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.over-note { margin: 12px 0 0; font-size: 11px; color: rgba(214, 238, 243, 0.38); }
+
+/* ── 좁은 화면 ─────────────────────────────────── */
+@media (max-width: 560px) {
+  .game-hero { padding: 26px 0 20px; }
+  .hud { gap: 12px 18px; }
+  .hud-actions { width: 100%; margin-left: 0; }
+  .stage { padding-bottom: 46px; }
+  .step-note { display: none; }
+}
+@media (max-width: 380px) {
+  .panes { gap: 5px; }
+  .pane { border-radius: 9px; }
+}
+</style>
+</head>
+<body class="game-page">
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Yoon &amp; Kim</a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="index.html">글</a>
+      <a href="photos.html">사진</a>
+      <a href="videos.html">영상</a>
+      <a href="game.html" style="color:var(--accent);">게임</a>
+      <a href="index.html#about">소개</a>
+      <a href="write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="game-hero">
+    <div class="wrap">
+      <span class="eyebrow">Glass Bridge · π</span>
+      <h1>원주율 유리다리</h1>
+      <p>0부터 9까지, 원주율의 다음 숫자만이 버팁니다. 한 칸 한 칸 — 외우지 못한 숫자를 밟으면 유리는 부서지고, 아래는 아무것도 없습니다.</p>
+    </div>
+  </section>
+
+  <section class="wrap game-main" aria-label="원주율 유리다리 게임">
+    <div class="board" id="board">
+      <div class="hud">
+        <div class="hud-block">
+          <span class="hud-label">지금 칸</span>
+          <span class="hud-value"><span id="hud-step">01</span><span class="unit">/ <span id="hud-goal">20</span></span></span>
+        </div>
+        <div class="hud-block">
+          <span class="hud-label">최고 기록</span>
+          <span class="hud-value"><span id="hud-best">0</span><span class="unit">칸</span></span>
+        </div>
+        <div class="hud-actions">
+          <button type="button" id="btn-sound" class="chip" aria-pressed="true" title="효과음 켜기/끄기">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a9 9 0 0 1 0 14"></path></svg>
+            <span id="btn-sound-label">소리</span>
+          </button>
+          <button type="button" id="btn-restart" class="chip" title="처음부터 다시">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><polyline points="3 4 3 10 9 10"></polyline></svg>
+            <span>다시</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="walkway-wrap">
+        <div class="walkway" id="walkway" aria-hidden="true"></div>
+        <div class="walkway-meta"><span>출발</span><span id="walkway-end">다리 끝 · 20칸</span></div>
+      </div>
+
+      <div class="trail-wrap">
+        <span class="trail-label">지나온 숫자</span>
+        <div class="trail" id="trail" aria-hidden="true"><span class="td-q">?</span></div>
+        <span class="sr-only" id="trail-sr" aria-live="polite">아직 지나온 숫자가 없습니다.</span>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="ledge" aria-hidden="true"></div>
+        <div class="step-live" id="step-live"></div>
+        <div class="walker" id="walker" aria-hidden="true">
+          <svg viewBox="0 0 20 32" width="18" height="30"><circle cx="10" cy="5.4" r="4.1" fill="currentColor"/><path d="M10 11c-3.6 0-6 2.3-6 5.6v5.2h2.4l.9 9.2h2.2l.5-6.4.5 6.4h2.2l.9-9.2H16v-5.2C16 13.3 13.6 11 10 11z" fill="currentColor"/></svg>
+        </div>
+      </div>
+
+      <p class="board-hint">숫자를 누르거나 키보드 <kbd>0</kbd>–<kbd>9</kbd> 를 눌러 밟으세요. 한 칸에 살아남는 유리는 하나뿐입니다.</p>
+      <div class="board-foot">
+        <span>원주율 200자리 수록</span>
+        <span>최고 기록은 이 브라우저에만 저장됩니다</span>
+      </div>
+
+      <div class="over" id="over" hidden></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+<style>
+/* 유튜브 미니 플레이어 — 외부 CSS가 늦게 오더라도 항상 뜨도록 인라인으로 둡니다. */
+.ytm-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;border:1px solid #e5dfd4;background:rgba(251,250,246,0.92);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(28,26,23,0.13);-webkit-tap-highlight-color:transparent;transition:color .18s ease,border-color .18s ease,transform .12s ease}
+.ytm-toggle:hover{color:#9a5b3d;border-color:#dfcdbd}
+.ytm-toggle:active{transform:scale(0.96)}
+.ytm-toggle:focus-visible{outline:2px solid #9a5b3d;outline-offset:3px}
+.ytm-toggle svg{display:block}
+.ytm-toggle .ytm-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#9a5b3d}
+.ytm-toggle .ytm-label{display:inline-block;white-space:nowrap}
+.ytm-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(264px,calc(100vw - 32px));background:#fbfaf6;border:1px solid #e5dfd4;border-radius:14px;box-shadow:0 12px 32px rgba(28,26,23,0.22);overflow:hidden;display:none}
+.ytm-panel.is-open{display:block}
+.ytm-head{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid #efe8db;background:#fbfaf6}
+.ytm-title{flex:1;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.02em;color:#3b3733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm-head .ytm-btn{flex:none;border:0;background:transparent;color:#8c857b;font-family:inherit;font-size:11.5px;font-weight:600;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytm-head .ytm-btn:hover{color:#9a5b3d;background:#f3ede2}
+.ytm-head .ytm-btn:focus-visible{outline:2px solid #9a5b3d;outline-offset:1px}
+.ytm-frame{display:block;width:100%;height:150px;border:0;background:#141210}
+@supports (aspect-ratio:16/9){.ytm-frame{height:auto;aspect-ratio:16/9}}
+.has-ytm .site-footer{padding-bottom:104px}
+@media (prefers-color-scheme: dark){
+  .ytm-toggle{background:rgba(27,25,23,0.88);border-color:#2c2925;color:#d6cfc4;box-shadow:0 4px 18px rgba(0,0,0,0.5)}
+  .ytm-toggle:hover{color:#d79b78;border-color:#3a352f}
+  .ytm-toggle .ytm-icon{color:#d79b78}
+  .ytm-toggle:focus-visible{outline-color:#d79b78}
+  .ytm-panel{background:#1b1917;border-color:#2c2925;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
+  .ytm-head{background:#1b1917;border-color:#2c2925}
+  .ytm-title{color:#d6cfc4}
+  .ytm-head .ytm-btn{color:#8f877c}
+  .ytm-head .ytm-btn:hover{color:#d79b78;background:#262220}
+}
+</style>
+<div id="ytm-panel" class="ytm-panel" role="dialog" aria-label="배경음악 유튜브 플레이어" aria-hidden="true">
+  <div class="ytm-head">
+    <span class="ytm-title">화양연화 · Yumeji's Theme</span>
+    <button id="ytm-collapse" class="ytm-btn" type="button" title="플레이어 접기">접기</button>
+    <button id="ytm-close" class="ytm-btn" type="button" title="플레이어 닫기">닫기</button>
+  </div>
+  <iframe id="ytm-frame" class="ytm-frame" title="화양연화 OST — Yumeji's Theme" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+</div>
+<button id="ytm-toggle" class="ytm-toggle" type="button" aria-expanded="false" aria-label="화양연화 OST 재생" title="화양연화 OST (유튜브)">
+  <span class="ytm-icon" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .74.8 1.2 1.44.83l11.06-6.8a.98.98 0 0 0 0-1.66L9.44 4.37A.98.98 0 0 0 8 5.2z"/></svg>
+  </span>
+  <span class="ytm-label">음악</span>
+</button>
+<script>
+(function () {
+  var VIDEO_ID = '39Qdzx_Ge-g';
+  var KEY = 'yoonnkim-ytm-open';
+  var panel = document.getElementById('ytm-panel');
+  var frame = document.getElementById('ytm-frame');
+  var btn = document.getElementById('ytm-toggle');
+  var collapseBtn = document.getElementById('ytm-collapse');
+  var closeBtn = document.getElementById('ytm-close');
+  if (!panel || !frame || !btn || !collapseBtn || !closeBtn) return;
+  document.body.classList.add('has-ytm');
+
+  function src(autoplay) {
+    return 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+      '?rel=0&loop=1&playlist=' + VIDEO_ID + '&playsinline=1' + (autoplay ? '&autoplay=1' : '');
+  }
+  function paint(open) {
+    panel.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    btn.style.display = open ? 'none' : '';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { sessionStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+  }
+  function openPlayer(autoplay) {
+    if (!frame.getAttribute('src')) frame.src = src(autoplay);
+    paint(true);
+  }
+
+  btn.addEventListener('click', function () { openPlayer(true); });
+  collapseBtn.addEventListener('click', function () { paint(false); });
+  closeBtn.addEventListener('click', function () {
+    frame.removeAttribute('src');
+    paint(false);
+  });
+
+  var want = false;
+  try { want = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (want) openPlayer(false);
+})();
+</script>
+
+<script>
+/* ══ 원주율 유리다리 ══════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  /* 원주율 200자리: 3.1415926535 8979323846 2643383279 5028841971 6939937510
+     5820974944 5923078164 0628620899 8628034825 3421170679
+     8214808651 3282306647 0938446095 5058223172 5359408128
+     4811174502 8410270193 8521105559 6446229489 5493038196 */
+  var PI = '314159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196442881097';
+  var GOAL = 20;
+  var KEY_BEST = 'yoonnkim-pi-bridge-best';
+  var KEY_SOUND = 'yoonnkim-pi-bridge-sound';
+
+  var board = document.getElementById('board');
+  var stage = document.getElementById('stage');
+  var stepLive = document.getElementById('step-live');
+  var walker = document.getElementById('walker');
+  var walkway = document.getElementById('walkway');
+  var trailEl = document.getElementById('trail');
+  var trailSr = document.getElementById('trail-sr');
+  var over = document.getElementById('over');
+  var hudStep = document.getElementById('hud-step');
+  var hudGoal = document.getElementById('hud-goal');
+  var hudBest = document.getElementById('hud-best');
+  var walkwayEnd = document.getElementById('walkway-end');
+  var btnSound = document.getElementById('btn-sound');
+  var btnSoundLabel = document.getElementById('btn-sound-label');
+  var btnRestart = document.getElementById('btn-restart');
+
+  if (!stage || !stepLive || !over) return;
+
+  var state = { step: 0, best: 0, bestAtStart: 0, busy: false, ended: false, won: false, trail: [] };
+
+  /* ── 저장 ─────────────────────────────────── */
+  function readNum(key, fallback) {
+    try {
+      var v = parseInt(localStorage.getItem(key) || '', 10);
+      return isFinite(v) && v >= 0 ? v : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeNum(key, value) {
+    try { localStorage.setItem(key, String(value)); } catch (e) {}
+  }
+
+  /* ── 소리 (Web Audio) ─────────────────────── */
+  var Sound = (function () {
+    var ctx = null;
+    var muted = readNum(KEY_SOUND, 1) === 0;
+
+    function get() {
+      if (!ctx) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        try { ctx = new C(); } catch (e) { return null; }
+      }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      return ctx;
+    }
+    function noiseBuffer(c, duration) {
+      var len = Math.max(1, Math.floor(c.sampleRate * duration));
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      return buf;
+    }
+    function tone(c, type, freq, start, dur, peak) {
+      var o = c.createOscillator();
+      var g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, start);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(peak, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(start); o.stop(start + dur + 0.02);
+      return o;
+    }
+
+    return {
+      isMuted: function () { return muted; },
+      setMuted: function (value) { muted = !!value; writeNum(KEY_SOUND, muted ? 0 : 1); },
+      step: function () {
+        var c = get(); if (!c || muted) return;
+        var t = c.currentTime;
+        var o = tone(c, 'triangle', 1180, t, 0.2, 0.075);
+        o.frequency.exponentialRampToValueAtTime(1720, t + 0.06);
+        var src = c.createBufferSource();
+        src.buffer = noiseBuffer(c, 0.07);
+        var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3400;
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        src.connect(hp); hp.connect(g); g.connect(c.destination);
+        src.start(t);
+      },
+      crack: function () {
+        var c = get(); if (!c || muted) return;
+        var t = c.currentTime;
+        var src = c.createBufferSource();
+        src.buffer = noiseBuffer(c, 0.7);
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+        bp.frequency.setValueAtTime(5200, t);
+        bp.frequency.exponentialRampToValueAtTime(900, t + 0.55);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.2, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        src.connect(bp); bp.connect(g); g.connect(c.destination);
+        src.start(t);
+
+        var src2 = c.createBufferSource();
+        src2.buffer = noiseBuffer(c, 0.25);
+        var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6200;
+        var g2 = c.createGain();
+        g2.gain.setValueAtTime(0.13, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        src2.connect(hp); hp.connect(g2); g2.connect(c.destination);
+        src2.start(t);
+      },
+      fall: function () {
+        var c = get(); if (!c || muted) return;
+        var t = c.currentTime;
+        var o = c.createOscillator(); var g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(340, t);
+        o.frequency.exponentialRampToValueAtTime(48, t + 0.85);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.09, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 1);
+      },
+      win: function () {
+        var c = get(); if (!c || muted) return;
+        var notes = [523.25, 659.25, 783.99, 1046.5];
+        var t0 = c.currentTime;
+        for (var i = 0; i < notes.length; i++) {
+          tone(c, 'triangle', notes[i], t0 + i * 0.13, 0.5, 0.06);
+        }
+      }
+    };
+  })();
+
+  function paintSound() {
+    var muted = Sound.isMuted();
+    btnSound.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    btnSoundLabel.textContent = muted ? '소리 꺼짐' : '소리 켜짐';
+    btnSound.title = muted ? '효과음 켜기' : '효과음 끄기';
+  }
+
+  function buzz(pattern) {
+    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
+  }
+
+  /* ── 그리기 ───────────────────────────────── */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function paneMarkup(digit) {
+    return '<button class="pane" type="button" data-digit="' + digit + '" aria-label="' + digit + ' 유리판">' +
+      '<span class="pane-digit">' + digit + '</span>' +
+      '<svg class="crack" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path pathLength="100" d="M45 56 L20 26 L9 6"/>' +
+        '<path pathLength="100" d="M45 56 L78 30 L97 14"/>' +
+        '<path pathLength="100" d="M45 56 L22 94 L12 118"/>' +
+        '<path pathLength="100" d="M45 56 L72 96 L82 118"/>' +
+        '<path pathLength="100" d="M45 56 L45 6"/>' +
+        '<path pathLength="100" d="M45 56 L5 60"/>' +
+        '<path pathLength="100" d="M45 56 L95 64"/>' +
+        '<path pathLength="100" d="M20 26 L34 12"/>' +
+        '<path pathLength="100" d="M78 30 L64 14"/>' +
+        '<path pathLength="100" d="M22 94 L38 110"/>' +
+        '<path pathLength="100" d="M72 96 L58 112"/>' +
+      '</svg>' +
+      '<span class="prints" aria-hidden="true"><i></i><i></i></span>' +
+    '</button>';
+  }
+
+  function stepMarkup(index) {
+    var panes = '';
+    for (var d = 0; d < 10; d++) panes += paneMarkup(d);
+    return '<div class="step">' +
+      '<div class="step-top">' +
+        '<span class="step-no">Step ' + pad2(index + 1) + '</span>' +
+        '<span class="step-note">다음 원주율 숫자를 밟으세요</span>' +
+      '</div>' +
+      '<div class="panes">' + panes + '</div>' +
+    '</div>';
+  }
+
+  function renderStep(animate) {
+    stepLive.innerHTML = stepMarkup(state.step);
+    var el = stepLive.firstElementChild;
+    if (animate) {
+      el.classList.add('is-entering');
+      window.setTimeout(function () { el.classList.remove('is-entering'); }, 500);
+    }
+  }
+
+  function ensurePlanks() {
+    var need = Math.max(GOAL, state.step + 1);
+    while (walkway.children.length < need) {
+      var n = walkway.children.length + 1;
+      var span = document.createElement('span');
+      span.className = 'plank';
+      span.setAttribute('data-n', String(n));
+      span.innerHTML = '<span class="plank-d"></span>';
+      walkway.appendChild(span);
+    }
+  }
+
+  function paintPlanks() {
+    ensurePlanks();
+    var planks = walkway.children;
+    for (var i = 0; i < planks.length; i++) {
+      var n = i + 1;
+      var p = planks[i];
+      var done = n <= state.step;
+      p.classList.toggle('is-done', done);
+      p.classList.toggle('is-next', n === state.step + 1);
+      p.classList.toggle('is-goal', n === GOAL);
+      var label = p.firstElementChild;
+      if (label) {
+        label.textContent = done ? PI.charAt(n - 1) : '';
+      }
+    }
+    var next = walkway.querySelector('.plank.is-next');
+    if (next && next.scrollIntoView) {
+      try { next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+    }
+  }
+
+  function renderTrail() {
+    if (!state.trail || !state.trail.length) {
+      trailEl.innerHTML = '<span class="td-q">?</span>';
+      trailSr.textContent = '아직 지나온 숫자가 없습니다.';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < state.trail.length; i++) {
+      var d = state.trail[i];
+      if (i === 0) {
+        html += '<span class="td td-whole">' + d + '</span><span class="td td-sep">.</span>';
+      } else {
+        html += '<span class="td' + (i === state.trail.length - 1 ? ' is-new' : '') + '">' + d + '</span>';
+      }
+    }
+    html += '<span class="td td-q" aria-hidden="true">?</span>';
+    trailEl.innerHTML = html;
+    trailEl.scrollLeft = trailEl.scrollWidth;
+    var text = state.trail.join('');
+    trailSr.textContent = '지나온 숫자 ' + text.charAt(0) + '.' + text.slice(1);
+  }
+
+  function updateHud() {
+    hudStep.textContent = pad2(state.step + 1);
+    hudGoal.textContent = state.step + 1 > GOAL ? '∞' : String(GOAL);
+    hudBest.textContent = String(state.best);
+    walkwayEnd.textContent = state.step >= GOAL ? '끝을 지나 — 계속 걷는 중' : '다리 끝 · ' + GOAL + '칸';
+  }
+
+  /* ── 캐릭터 ───────────────────────────────── */
+  function stagePoint(el) {
+    var r = el.getBoundingClientRect();
+    var s = stage.getBoundingClientRect();
+    return {
+      x: r.left - s.left + r.width / 2,
+      y: r.top - s.top + r.height - 2,
+      w: r.width
+    };
+  }
+
+  function resetWalker() {
+    walker.classList.remove('is-falling', 'is-hidden');
+    walker.style.transition = 'none';
+    walker.style.left = '50%';
+    walker.style.top = 'calc(100% - 20px)';
+    walkway.offsetHeight; /* reflow */
+    walker.style.transition = '';
+    walker.style.transform = '';
+  }
+
+  function walkUpTo(pane) {
+    var p = stagePoint(pane);
+    walker.style.left = p.x + 'px';
+    walker.style.top = p.y + 'px';
+  }
+
+  function walkerFall(pane) {
+    var p = stagePoint(pane);
+    walker.style.transition = 'none';
+    walker.style.left = p.x + 'px';
+    walker.style.top = p.y + 'px';
+    walkway.offsetHeight;
+    walker.style.transition = '';
+    walker.classList.add('is-falling');
+  }
+
+  /* ── 파편 ─────────────────────────────────── */
+  function spawnShards(pane) {
+    var s = stage.getBoundingClientRect();
+    var r = pane.getBoundingClientRect();
+    var cx = r.left - s.left + r.width / 2;
+    var cy = r.top - s.top + r.height / 2;
+    var count = 14;
+    for (var i = 0; i < count; i++) {
+      var shard = document.createElement('span');
+      shard.className = 'shard';
+      var size = 6 + Math.random() * 15;
+      shard.style.width = size.toFixed(1) + 'px';
+      shard.style.height = (size * (0.62 + Math.random() * 0.8)).toFixed(1) + 'px';
+      shard.style.left = (cx - size / 2 + (Math.random() - 0.5) * r.width * 0.8).toFixed(1) + 'px';
+      shard.style.top = (cy - size / 2 + (Math.random() - 0.5) * r.height * 0.8).toFixed(1) + 'px';
+      shard.style.setProperty('--dx', ((Math.random() - 0.5) * 190).toFixed(1) + 'px');
+      shard.style.setProperty('--dy', (70 + Math.random() * 170).toFixed(1) + 'px');
+      shard.style.setProperty('--rot', ((Math.random() - 0.5) * 760).toFixed(0) + 'deg');
+      shard.style.animationDuration = (0.62 + Math.random() * 0.72).toFixed(2) + 's';
+      shard.style.animationDelay = (Math.random() * 0.09).toFixed(2) + 's';
+      stage.appendChild(shard);
+      window.setTimeout(function (node) {
+        return function () { if (node.parentNode) node.parentNode.removeChild(node); };
+      }(shard), 1800);
+    }
+  }
+
+  /* ── 게임 진행 ─────────────────────────────── */
+  function choose(pane) {
+    if (state.busy || state.ended) return;
+    var digit = pane.getAttribute('data-digit');
+    var expect = PI.charAt(state.step);
+    if (!digit || !expect) return;
+    state.busy = true;
+    if (digit === expect) {
+      onSafe(pane, digit);
+    } else {
+      onBreak(pane, digit, expect);
+    }
+  }
+
+  function onSafe(pane, digit) {
+    Sound.step();
+    buzz(8);
+    pane.classList.add('is-safe');
+    pane.setAttribute('aria-label', digit + ' 유리판 — 강화유리, 버텼습니다');
+    var others = stepLive.querySelectorAll('.pane');
+    for (var i = 0; i < others.length; i++) {
+      if (others[i] !== pane) others[i].classList.add('is-faded');
+    }
+    walkUpTo(pane);
+    window.setTimeout(function () { advance(digit); }, 520);
+  }
+
+  function advance(digit) {
+    state.trail.push(digit);
+    state.step += 1;
+    if (state.step > state.best) {
+      state.best = state.step;
+      writeNum(KEY_BEST, state.best);
+    }
+    paintPlanks();
+    renderTrail();
+    updateHud();
+
+    var old = stepLive.querySelector('.step');
+    walker.classList.add('is-hidden');
+    if (old) old.classList.add('is-leaving');
+
+    window.setTimeout(function () {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      resetWalker();
+      walker.classList.remove('is-hidden');
+      renderStep(true);
+      state.busy = false;
+
+      if (state.step === GOAL && !state.won) {
+        state.won = true;
+        state.busy = true;
+        Sound.win();
+        window.setTimeout(showWin, 520);
+      } else if (state.step >= PI.length) {
+        state.busy = true;
+        window.setTimeout(showFinal, 520);
+      }
+    }, 340);
+  }
+
+  function onBreak(pane, digit, expect) {
+    Sound.crack();
+    buzz([26, 34, 70]);
+    pane.classList.add('is-cracked');
+    window.setTimeout(function () {
+      pane.classList.add('is-broken');
+      spawnShards(pane);
+      stage.classList.add('is-shaking');
+      Sound.fall();
+      walkerFall(pane);
+      revealSafe(expect);
+      window.setTimeout(function () { stage.classList.remove('is-shaking'); }, 620);
+    }, 240);
+    window.setTimeout(function () { showFail(digit, expect); }, 1280);
+  }
+
+  function revealSafe(expect) {
+    var panesWrap = stepLive.querySelector('.panes');
+    if (panesWrap) panesWrap.classList.add('is-revealed');
+    var target = stepLive.querySelector('.pane[data-digit="' + expect + '"]');
+    if (target) target.classList.add('is-reveal');
+  }
+
+  /* ── 결과 화면 ─────────────────────────────── */
+  function openOver(kind, html, focusSelector) {
+    over.hidden = false;
+    over.className = 'over is-' + kind;
+    over.innerHTML = html;
+    window.requestAnimationFrame(function () { over.classList.add('is-open'); });
+    var focusTarget = over.querySelector(focusSelector || '.over-btn-primary');
+    if (focusTarget && focusTarget.focus) {
+      window.setTimeout(function () { focusTarget.focus({ preventScroll: true }); }, 60);
+    }
+  }
+
+  function closeOver() {
+    over.classList.remove('is-open');
+    window.setTimeout(function () {
+      over.hidden = true;
+      over.innerHTML = '';
+      over.className = 'over';
+    }, 320);
+  }
+
+  function digitsLine(extra) {
+    var list = state.trail.slice();
+    if (extra) list.push(extra);
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var isAnswer = extra && i === list.length - 1;
+      html += '<span class="od' + (isAnswer ? ' is-answer' : '') + '">' + list[i] + '</span>';
+      if (i === 0) html += '<span class="od-sep">.</span>';
+    }
+    return html;
+  }
+
+  function showFail(wrong, expect) {
+    state.ended = true;
+    var stepNo = state.step + 1;
+    var isNewBest = state.step > state.bestAtStart;
+    var html = '' +
+      '<div class="over-card" role="dialog" aria-modal="true" aria-labelledby="over-title">' +
+        '<span class="over-eyebrow">Game Over</span>' +
+        '<h2 class="over-title" id="over-title">유리가 부서졌습니다</h2>' +
+        '<p class="over-sub"><strong>' + stepNo + '번째 칸</strong>에서 떨어졌습니다. 아래는 아무것도 없습니다.</p>' +
+        '<div class="over-stats">' +
+          '<div class="stat"><span class="stat-label">밟아야 했던 숫자</span><span class="stat-value is-answer">' + expect + '</span></div>' +
+          '<div class="stat"><span class="stat-label">최고 기록</span><span class="stat-value">' + state.best + '칸</span></div>' +
+        '</div>' +
+        '<div class="over-digits" aria-label="지나온 원주율">' + digitsLine(expect) + '</div>' +
+        '<div class="over-actions">' +
+          '<button type="button" class="over-btn over-btn-primary" data-act="restart">다시 도전하기</button>' +
+        '</div>' +
+        '<p class="over-note">' + (isNewBest ? '<strong style="color:#7ff3cf;">새 기록.</strong> ' : '') + '원주율을 외우면 더 멀리 갈 수 있어요.</p>' +
+      '</div>';
+    openOver('fail', html);
+  }
+
+  function showWin() {
+    var html = '' +
+      '<div class="over-card" role="dialog" aria-modal="true" aria-labelledby="over-title">' +
+        '<span class="over-eyebrow">Crossed</span>' +
+        '<h2 class="over-title" id="over-title">다리를 건넜습니다</h2>' +
+        '<p class="over-sub">' + GOAL + '칸 · 원주율 ' + GOAL + '자리. 유리가 끝까지 버텨 줬습니다.</p>' +
+        '<div class="over-stats">' +
+          '<div class="stat"><span class="stat-label">최고 기록</span><span class="stat-value">' + state.best + '칸</span></div>' +
+          '<div class="stat"><span class="stat-label">남은 원주율</span><span class="stat-value">' + (PI.length - state.step) + '자리</span></div>' +
+        '</div>' +
+        '<div class="over-digits" aria-label="지나온 원주율">' + digitsLine('') + '</div>' +
+        '<div class="over-actions">' +
+          '<button type="button" class="over-btn over-btn-primary" data-act="continue">계속 걷기</button>' +
+          '<button type="button" class="over-btn over-btn-ghost" data-act="restart">다시 걷기</button>' +
+        '</div>' +
+        '<p class="over-note">다리 끝을 지나면 원주율이 남은 만큼 계속 걸을 수 있습니다.</p>' +
+      '</div>';
+    openOver('win', html);
+  }
+
+  function showFinal() {
+    state.ended = true;
+    var html = '' +
+      '<div class="over-card" role="dialog" aria-modal="true" aria-labelledby="over-title">' +
+        '<span class="over-eyebrow">The End of π</span>' +
+        '<h2 class="over-title" id="over-title">원주율 200자리 끝</h2>' +
+        '<p class="over-sub">수록한 원주율을 모두 건넜습니다. 여기서부터는 기록만 남습니다.</p>' +
+        '<div class="over-stats">' +
+          '<div class="stat"><span class="stat-label">건넌 칸</span><span class="stat-value">' + state.step + '칸</span></div>' +
+          '<div class="stat"><span class="stat-label">최고 기록</span><span class="stat-value">' + state.best + '칸</span></div>' +
+        '</div>' +
+        '<div class="over-actions">' +
+          '<button type="button" class="over-btn over-btn-primary" data-act="restart">다시 도전하기</button>' +
+        '</div>' +
+      '</div>';
+    openOver('win', html);
+  }
+
+  /* ── 시작·재시작 ───────────────────────────── */
+  function restart() {
+    state.step = 0;
+    state.trail = [];
+    state.bestAtStart = state.best;
+    state.busy = false;
+    state.ended = false;
+    state.won = false;
+    stage.classList.remove('is-shaking');
+    var shards = stage.querySelectorAll('.shard');
+    for (var i = 0; i < shards.length; i++) {
+      if (shards[i].parentNode) shards[i].parentNode.removeChild(shards[i]);
+    }
+    walkway.innerHTML = '';
+    ensurePlanks();
+    paintPlanks();
+    renderTrail();
+    updateHud();
+    renderStep(false);
+    resetWalker();
+    closeOver();
+    var first = stepLive.querySelector('.pane');
+    if (first && first.focus) {
+      window.setTimeout(function () { first.focus({ preventScroll: true }); }, 320);
+    }
+  }
+
+  function continueWalking() {
+    closeOver();
+    state.busy = false;
+    state.won = true;
+    paintPlanks();
+    updateHud();
+    var first = stepLive.querySelector('.pane');
+    if (first && first.focus) {
+      window.setTimeout(function () { first.focus({ preventScroll: true }); }, 320);
+    }
+  }
+
+  /* ── 이벤트 ───────────────────────────────── */
+  stepLive.addEventListener('click', function (event) {
+    var target = event.target;
+    var pane = target && target.closest ? target.closest('.pane') : null;
+    if (!pane || !stepLive.contains(pane)) return;
+    choose(pane);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key >= '0' && event.key <= '9') {
+      if (state.busy || state.ended) return;
+      var pane = stepLive.querySelector('.pane[data-digit="' + event.key + '"]');
+      if (pane) {
+        event.preventDefault();
+        choose(pane);
+      }
+      return;
+    }
+    if ((event.key === 'r' || event.key === 'R') && !event.metaKey) {
+      event.preventDefault();
+      restart();
+    }
+  });
+
+  over.addEventListener('click', function (event) {
+    var target = event.target;
+    var btn = target && target.closest ? target.closest('[data-act]') : null;
+    if (!btn) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'restart') restart();
+    else if (act === 'continue') continueWalking();
+  });
+
+  btnSound.addEventListener('click', function () {
+    Sound.setMuted(!Sound.isMuted());
+    paintSound();
+    if (!Sound.isMuted()) Sound.step();
+  });
+
+  btnRestart.addEventListener('click', restart);
+
+  /* ── 초기화 ───────────────────────────────── */
+  state.best = readNum(KEY_BEST, 0);
+  state.bestAtStart = state.best;
+  state.trail = [];
+  ensurePlanks();
+  paintPlanks();
+  renderStep(false);
+  renderTrail();
+  updateHud();
+  resetWalker();
+  paintSound();
+})();
+</script>
+
+</body>
+</html>

@@ -659,3 +659,14 @@ a:hover { color: var(--accent); }
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
+
+/* ── 좁은 화면: 메뉴가 한 줄에 넘치지 않도록 ───────────── */
+@media (max-width: 560px) {
+  .site-header .wrap { flex-wrap: wrap; gap: 8px 12px; }
+  .nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 12px;
+    font-size: 13.5px;
+  }
+}
