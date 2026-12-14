@@ -899,7 +899,7 @@
       var sv = sr[1] - (sr[1] - sr[0]) * gi / 3;
       s += '<line class="grid-line" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>';
       s += '<text x="' + (padL - 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="end">' + shortNum(mv) + '</text>';
-      s += '<text x="' + (W - padR + 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="start">' + shortNum(sv) + '</text>';
+      s += '<text x="' + (W - padR + 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="start">' + Math.round(sv).toLocaleString('ko-KR') + '</text>';
     }
 
     var step = Math.max(1, Math.ceil((n - 1) / 5));
