@@ -5,35 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>economy.html 화면 확인용 (임시)</title>
 <style>
-  body { margin: 0; padding: 14px; background: #dcd7cd; font-family: sans-serif; color: #222; }
-  .row { display: flex; gap: 18px; align-items: flex-start; }
-  figure { margin: 0 0 18px; }
-  figcaption { font-size: 12px; padding: 3px 2px 6px; letter-spacing: .04em; }
-  iframe { display: block; border: 1px solid #9a958c; background: #fbfaf6; }
+  html, body { margin: 0; padding: 0; background: #d9d4ca; }
+  .row { display: flex; gap: 12px; align-items: flex-start; }
+  .frame { width: 390px; }
+  .frame.small { width: 320px; }
+  iframe { display: block; border: 0; background: #fbfaf6; }
 </style>
 </head>
 <body>
 <div class="row">
-  <figure>
-    <figcaption>390 × 844 — 첫 화면</figcaption>
-    <iframe id="m390" src="economy.html?chk=1" width="390" height="844" scrolling="no"></iframe>
-  </figure>
-  <figure>
-    <figcaption>320 × 700 — 첫 화면</figcaption>
-    <iframe id="m320" src="economy.html?chk=1" width="320" height="700" scrolling="no"></iframe>
-  </figure>
+  <div class="frame"><iframe id="m390" src="economy.html?chk=3" width="390" height="844"></iframe></div>
+  <div class="frame small"><iframe id="m320" src="economy.html?chk=3" width="320" height="844"></iframe></div>
 </div>
-<figure>
-  <figcaption>390 × 2600 — 모바일 전체 (스크롤 없이 한 장)</figcaption>
-  <iframe id="m390full" src="economy.html?chk=1" width="390" height="2600" scrolling="no"></iframe>
-</figure>
-<figure>
-  <figcaption>320 × 2800 — 모바일 전체</figcaption>
-  <iframe id="m320full" src="economy.html?chk=1" width="320" height="2800" scrolling="no"></iframe>
-</figure>
-<figure>
-  <figcaption>1280 × 2300 — 데스크톱 전체</figcaption>
-  <iframe id="dfull" src="economy.html?chk=1" width="1280" height="2300" scrolling="no"></iframe>
-</figure>
+<iframe id="d1280" src="economy.html?chk=3" width="1280" height="2400"></iframe>
 </body>
 </html>
