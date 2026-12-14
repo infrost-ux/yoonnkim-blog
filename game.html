@@ -339,7 +339,7 @@
 .walker.is-falling {
   transform: translate(-50%, -100%) translateY(140px) rotate(38deg) scale(0.68);
   opacity: 0;
-  transition: transform 0.95s cubic-bezier(0.4, 0.05, 0.85, 0.4), opacity 0.95s ease;
+  transition: transform 1.15s cubic-bezier(0.4, 0.05, 0.85, 0.4), opacity 1.15s ease;
 }
 
 .board-hint { margin: 14px 2px 0; font-size: 12px; line-height: 1.7; color: rgba(214, 238, 243, 0.42); }
@@ -360,7 +360,7 @@
   position: absolute; inset: 0; z-index: 20;
   display: flex; align-items: center; justify-content: center;
   padding: clamp(14px, 3vw, 26px);
-  background: radial-gradient(120% 90% at 50% 0%, rgba(6, 10, 14, 0.82), rgba(2, 4, 6, 0.96));
+  background: radial-gradient(120% 90% at 50% 0%, rgba(6, 10, 14, 0.74), rgba(2, 4, 6, 0.92));
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   opacity: 0; transition: opacity 0.32s ease;
 }
@@ -906,12 +906,12 @@
       shard.style.setProperty('--dx', ((Math.random() - 0.5) * 190).toFixed(1) + 'px');
       shard.style.setProperty('--dy', (70 + Math.random() * 170).toFixed(1) + 'px');
       shard.style.setProperty('--rot', ((Math.random() - 0.5) * 760).toFixed(0) + 'deg');
-      shard.style.animationDuration = (0.62 + Math.random() * 0.72).toFixed(2) + 's';
+      shard.style.animationDuration = (0.95 + Math.random() * 0.85).toFixed(2) + 's';
       shard.style.animationDelay = (Math.random() * 0.09).toFixed(2) + 's';
       stage.appendChild(shard);
       window.setTimeout(function (node) {
         return function () { if (node.parentNode) node.parentNode.removeChild(node); };
-      }(shard), 1800);
+      }(shard), 2200);
     }
   }
 
@@ -989,7 +989,7 @@
       revealSafe(expect);
       window.setTimeout(function () { stage.classList.remove('is-shaking'); }, 620);
     }, 240);
-    window.setTimeout(function () { showFail(digit, expect); }, 1280);
+    window.setTimeout(function () { showFail(digit, expect); }, 1600);
   }
 
   function revealSafe(expect) {
