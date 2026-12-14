@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>게임 화면 확인</title>
+<style>
+  body { margin: 0; padding: 16px; background: #e8e4dc; font-family: -apple-system, "Segoe UI", sans-serif; display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .cell { display: flex; flex-direction: column; gap: 6px; }
+  .phone { background: #17161a; border-radius: 26px; padding: 7px; box-shadow: 0 10px 26px rgba(0,0,0,.22); }
+  .phone iframe { display: block; border: 0; border-radius: 20px; background: #fbfaf6; }
+  .cap { font-size: 11.5px; color: #5a554d; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+  <div class="cell">
+    <div class="phone"><iframe id="p1" src="game.html" width="390" height="844" title="390x844 top"></iframe></div>
+    <div class="cap">390 × 844 — 첫 화면</div>
+  </div>
+  <div class="cell">
+    <div class="phone"><iframe id="p2" src="game.html" width="390" height="844" title="390x844 board"></iframe></div>
+    <div class="cap">390 × 844 — 게임판</div>
+  </div>
+  <div class="cell">
+    <div class="phone"><iframe id="p3" src="game.html" width="320" height="700" title="320x700 board"></iframe></div>
+    <div class="cap">320 × 700 — 게임판</div>
+  </div>
+  <script>
+    function scrollToBoard(id, offset) {
+      var f = document.getElementById(id);
+      f.addEventListener('load', function () {
+        try {
+          var d = f.contentDocument;
+          var b = d.getElementById('board');
+          if (b) {
+            var y = b.getBoundingClientRect().top + f.contentWindow.scrollY + offset;
+            f.contentWindow.scrollTo(0, y);
+          }
+        } catch (e) {}
+      });
+    }
+    scrollToBoard('p2', -10);
+    scrollToBoard('p3', -10);
+  </script>
+</body>
+</html>
