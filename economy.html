@@ -630,8 +630,8 @@
     }
 
     /* 2) 생산 — 날씨·조황, 한계 생산성 */
-    var weather = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.08;
-    var luck = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.10;
+    var weather = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.06;
+    var luck = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.08;
     var fe = farmEff(F), se = fishEff(Sf);
     var riceOut = 0, fishOut = 0, outBase = 0;
     for (var i = 0; i < S.people.length; i++) {
@@ -725,10 +725,12 @@
     var st = S.stats;
     var wPct = Math.round(Math.abs(st.weather - 1) * 100);
     var lPct = Math.round(Math.abs(st.luck - 1) * 100);
-    var weatherText = st.weather > 1.03 ? '쌀 풍작(날씨 ＋' + wPct + '%)'
-      : (st.weather < 0.97 ? '쌀 흉작(날씨 −' + wPct + '%)' : '쌀은 평년작');
-    var luckText = st.luck > 1.04 ? '생선 풍어(조황 ＋' + lPct + '%)'
-      : (st.luck < 0.96 ? '생선 흉어(조황 −' + lPct + '%)' : '생선은 평년 조황');
+    var weatherText = st.F <= 0 ? '농부가 없어 쌀은 생산되지 않습니다'
+      : (st.weather > 1.03 ? '쌀 풍작(날씨 ＋' + wPct + '%)'
+        : (st.weather < 0.97 ? '쌀 흉작(날씨 −' + wPct + '%)' : '쌀은 평년작'));
+    var luckText = st.Sf <= 0 ? '어부가 없어 생선은 생산되지 않습니다'
+      : (st.luck > 1.04 ? '생선 풍어(조황 ＋' + lPct + '%)'
+        : (st.luck < 0.96 ? '생선 흉어(조황 −' + lPct + '%)' : '생선은 평년 조황'));
 
     var head = '농부 ' + st.F + '·어부 ' + st.Sf + ' — ' + weatherText + ', ' + luckText +
       '. 생산 ' + won(st.prod) + ' · 소모 ' + won(st.cons) + ' · 잉여 ' + signedWon(st.surplus) + '.';
@@ -808,7 +810,7 @@
     var notes = [];
     notes.push('1인당 소모 ' + won(st.perCapCons) + ' · 평균 잉여 ' + signedWon(st.surplus / S.people.length));
     notes.push('실질 잉여(물가 반영) ' + signedWon(st.surplus / (st.price / 100)));
-    if (st.shortage.length) notes.push('⚠ ' + st.shortage.join('·') + ' 공급 부족');
+    if (st.shortage.length) notes.push('⚠ ' + st.shortage.join('·') + ' 공급 부족 — 먹지 못한 몫은 소모에 잡히지 않습니다');
     ui.totNote.textContent = notes.join(' · ') + '.';
 
     /* 정책 */
