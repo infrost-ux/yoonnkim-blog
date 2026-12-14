@@ -404,6 +404,93 @@ textarea {
   cursor: pointer;
 }
 
+/* ── 글마다 붙이는 유튜브 음악 ── */
+.music-url-input {
+  font-size: 15px !important;
+  padding: 12px 14px !important;
+}
+
+.music-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.music-preview {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-soft);
+}
+
+.music-preview.is-on {
+  display: flex;
+}
+
+.music-preview-thumb {
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #141210;
+  flex: none;
+}
+
+.music-preview-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.music-preview-info {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.music-preview-info strong {
+  display: block;
+  color: var(--ink);
+}
+
+.music-preview-info small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.music-preview-del {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.music-error {
+  display: none;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #b53d2e;
+}
+
+.music-error.is-on {
+  display: block;
+}
+
 .btn-submit {
   display: block;
   width: 100%;
@@ -588,6 +675,14 @@ textarea {
         <small>짧은 클립은 바로 올리고, 긴 영상은 유튜브에 올린 뒤 링크로 넣으면 빠릅니다.</small>
       </div>
       <div id="video-preview-list" class="video-preview-list"></div>
+    </div>
+
+    <div class="form-group" id="music-group">
+      <label for="post-music-url">유튜브 음악 주소 (선택)</label>
+      <input type="text" id="post-music-url" class="music-url-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: https://youtu.be/39Qdzx_Ge-g" oninput="updateMusicPreview()">
+      <small class="music-hint">이 글을 열면 제목 아래에 작은 음악 플레이어가 함께 뜹니다. 비워 두면 표시되지 않습니다.</small>
+      <div id="music-preview" class="music-preview"></div>
+      <p id="music-error" class="music-error">유튜브 주소를 찾지 못했습니다. youtube.com/watch?v=… , youtu.be/… , music.youtube.com/watch?v=… , shorts/… 형태로 붙여넣어 주세요.</p>
     </div>
 
     <button type="button" class="btn-submit" id="btn-submit-action" onclick="saveDirectly()">✨ 바로 저장하기</button>
@@ -931,6 +1026,8 @@ function selectExistingPost(id) {
       existingVideos = (post.videos || []).map(v => ({ ...v }));
       selectedVideos = [];
       renderVideos();
+      document.getElementById("post-music-url").value = post.musicUrl || (post.musicYoutubeId ? `https://www.youtube.com/watch?v=${post.musicYoutubeId}` : "");
+      updateMusicPreview();
       submitBtn.textContent = "✨ 수정 내용 바로 반영하기";
       if (deleteBtn) deleteBtn.style.display = "block";
     }
@@ -946,6 +1043,8 @@ function selectExistingPost(id) {
     existingVideos = [];
     selectedVideos = [];
     renderVideos();
+    document.getElementById("post-music-url").value = "";
+    updateMusicPreview();
     submitBtn.textContent = "✨ 새 글 바로 발행하기";
     if (deleteBtn) deleteBtn.style.display = "none";
   }
@@ -1187,6 +1286,78 @@ function renderVideos() {
   });
 }
 
+// ── 글마다 붙이는 유튜브 음악 ──
+// youtube.com/watch?v=…, youtu.be/…, shorts/…, embed/…, live/…, music.youtube.com/…,
+// 그리고 영상 ID 11자리를 그대로 붙여넣는 경우까지 모두 받아 영상 ID만 뽑아냅니다.
+function extractYoutubeId(raw) {
+  const text = (raw || "").trim();
+  if (!text) return "";
+  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+  } catch (e) {
+    return "";
+  }
+
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  const isYt = host === "youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com";
+  if (!isYt) return "";
+
+  const ok = (v) => (/^[A-Za-z0-9_-]{11}$/.test(v || "") ? v : "");
+
+  if (host === "youtu.be") {
+    const seg = u.pathname.split("/").filter(Boolean)[0] || "";
+    return ok(seg);
+  }
+
+  const v = u.searchParams.get("v");
+  if (ok(v)) return ok(v);
+
+  const parts = u.pathname.split("/").filter(Boolean);
+  if (parts.length >= 2 && ["shorts", "embed", "live", "v", "watch"].includes(parts[0])) {
+    return ok(parts[1]);
+  }
+  return "";
+}
+
+function updateMusicPreview() {
+  const input = document.getElementById("post-music-url");
+  const preview = document.getElementById("music-preview");
+  const error = document.getElementById("music-error");
+  if (!input || !preview || !error) return;
+
+  const raw = input.value.trim();
+  preview.innerHTML = "";
+  preview.classList.remove("is-on");
+  error.classList.remove("is-on");
+  if (!raw) return;
+
+  const vid = extractYoutubeId(raw);
+  if (!vid) {
+    error.classList.add("is-on");
+    return;
+  }
+
+  const item = document.createElement("div");
+  item.innerHTML = `
+    <div class="music-preview-thumb"><img src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" alt="" loading="lazy"></div>
+    <div class="music-preview-info">
+      <strong>♪ 유튜브 음악이 연결되었습니다</strong>
+      <small>영상 ID ${vid} · 이 글을 열면 음악 플레이어가 함께 뜹니다</small>
+    </div>
+    <button type="button" class="music-preview-del" onclick="clearMusic()" title="음악 빼기">✕</button>`;
+  preview.appendChild(item);
+  preview.classList.add("is-on");
+}
+
+function clearMusic() {
+  const input = document.getElementById("post-music-url");
+  if (input) input.value = "";
+  updateMusicPreview();
+}
+
 // ── 본문 변환 및 저장 실행 ──
 function renderBodyHtml(rawText, uploadedImagePaths = []) {
   const lines = rawText.split('\n');
@@ -1316,6 +1487,95 @@ function musicPlayerHtml() {
 <\/script>`;
 }
 
+// ── 글마다 붙는 유튜브 음악 플레이어 (posts/{id}.html에 들어가는 HTML 조각) ──
+// 글 페이지를 만드는 곳은 이 파일 하나뿐이라, 웹에서 바로 발행하든 수정하든 같은 플레이어가 나옵니다.
+// 음악이 없으면 빈 문자열이라 음악 없는 글에는 박스가 생기지 않습니다.
+function postMusicHtml(videoId, sourceUrl) {
+  const id = (videoId || "").trim();
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return "";
+  const watchUrl = escapeHtml((sourceUrl || "").trim() || `https://www.youtube.com/watch?v=${id}`);
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${id}?rel=0&amp;playsinline=1`;
+  const thumb = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  return `<section class="post-music" aria-label="이 글의 음악">
+      <style>
+/* 글마다 붙는 유튜브 음악 — 외부 CSS가 늦게 와도 모양이 유지되도록 인라인으로 둡니다. */
+.post-music{margin:22px 0 26px}
+.post-music-head{display:flex;align-items:center;gap:8px;max-width:420px}
+.post-music-btn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 9px;border:1px solid #e5dfd4;border-radius:12px;background:#f6f2ea;color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:13px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .16s ease,background .16s ease}
+.post-music-btn:hover{border-color:#dfcdbd;background:#f2ece0}
+.post-music-btn:focus-visible{outline:2px solid #9a5b3d;outline-offset:2px}
+.post-music-art{position:relative;flex:none;width:76px;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:#141210}
+.post-music-art img{width:100%;height:100%;object-fit:cover;display:block;opacity:.9}
+.post-music-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;background:rgba(20,18,16,.32);transition:background .16s ease}
+.post-music-btn:hover .post-music-play{background:rgba(20,18,16,.1)}
+.post-music.is-open .post-music-play{display:none}
+.post-music-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.post-music-kicker{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9a5b3d}
+.post-music-sub{font-size:12.5px;font-weight:500;color:#6f6860;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post-music-open{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1px solid #e5dfd4;background:#f6f2ea;color:#8c857b;font-size:13px;text-decoration:none}
+.post-music-open:hover{color:#9a5b3d;border-color:#dfcdbd}
+.post-music-frame{margin-top:10px;max-width:420px;border:1px solid #e5dfd4;border-radius:12px;overflow:hidden;background:#141210}
+.post-music-frame[hidden]{display:none}
+.post-music-frame iframe{display:block;width:100%;height:236px;border:0}
+@supports (aspect-ratio:16/9){.post-music-frame iframe{height:auto;aspect-ratio:16/9}}
+@media (prefers-color-scheme: dark){
+.post-music-btn{background:#1b1917;border-color:#2c2925;color:#d6cfc4}
+.post-music-btn:hover{background:#211f1c;border-color:#3a352f}
+.post-music-kicker{color:#d79b78}
+.post-music-sub{color:#989084}
+.post-music-open{background:#1b1917;border-color:#2c2925;color:#8f877c}
+.post-music-open:hover{color:#d79b78;border-color:#3a352f}
+.post-music-frame{border-color:#2c2925}
+}
+      </style>
+      <div class="post-music-head">
+        <button class="post-music-btn" type="button" aria-expanded="false" aria-controls="post-music-frame">
+          <span class="post-music-art"><img src="${thumb}" alt="" loading="lazy"><span class="post-music-play" aria-hidden="true">▶</span></span>
+          <span class="post-music-meta">
+            <span class="post-music-kicker">이 글의 음악</span>
+            <span class="post-music-sub">YouTube · 눌러서 재생</span>
+          </span>
+        </button>
+        <a class="post-music-open" href="${watchUrl}" target="_blank" rel="noopener" title="유튜브에서 열기" aria-label="유튜브에서 열기">↗</a>
+      </div>
+      <div class="post-music-frame" id="post-music-frame" hidden>
+        <iframe data-src="${embedUrl}" title="이 글의 음악 — 유튜브 플레이어" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <script>
+(function () {
+  var box = document.querySelector('.post-music');
+  if (!box) return;
+  var btn = box.querySelector('.post-music-btn');
+  var wrap = box.querySelector('.post-music-frame');
+  var frame = wrap ? wrap.querySelector('iframe') : null;
+  var sub = box.querySelector('.post-music-sub');
+  if (!btn || !wrap || !frame) return;
+  btn.addEventListener('click', function () {
+    if (box.classList.contains('is-open')) {
+      frame.removeAttribute('src');
+      wrap.hidden = true;
+      box.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (sub) sub.textContent = 'YouTube · 눌러서 재생';
+      return;
+    }
+    if (!frame.getAttribute('src')) {
+      var base = frame.getAttribute('data-src') || '';
+      frame.src = base + (base.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1';
+    }
+    wrap.hidden = false;
+    box.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    if (sub) sub.textContent = 'YouTube · 재생 중';
+    // 글 배경음악이 재생 중이면 겹치지 않도록 닫아 둡니다.
+    var bgmClose = document.getElementById('ytm-close');
+    if (bgmClose) { try { bgmClose.click(); } catch (e) {} }
+  });
+})();
+<\/script>
+    </section>`;
+}
+
 function postPhotos(p) {
   return Array.isArray(p.photos) ? p.photos.filter(Boolean) : [];
 }
@@ -1355,7 +1615,7 @@ function videoCoverHtml(v, title, prefix = "") {
   return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;">🎬</div>`;
 }
 
-function buildPostPageHtml({ id, type, title, author, tag, date, rawBody, photos, videos }) {
+function buildPostPageHtml({ id, type, title, author, tag, date, rawBody, photos, videos, musicYoutubeId, musicUrl }) {
   const isPhoto = type === "photo";
   const isVideo = type === "video";
   const imagePaths = Array.isArray(photos) ? photos : [];
@@ -1388,6 +1648,7 @@ ${videoItems.map(v => videoEmbedHtml(v, title, "../")).join('\n')}
   const backLabel = isVideo ? '← 영상 게시판' : (isPhoto ? '← 사진 게시판' : '← 글 목록');
   const countText = isVideo ? ` · 영상 ${videoItems.length}개` : (isPhoto ? ` · 사진 ${imagePaths.length}장` : '');
   const eyebrowPrefix = isVideo ? '영상 · ' : (isPhoto ? '사진 · ' : '');
+  const musicHtml = postMusicHtml(musicYoutubeId, musicUrl);
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -1448,7 +1709,7 @@ ${videoItems.map(v => videoEmbedHtml(v, title, "../")).join('\n')}
         </a>
       </div>
     </div>
-${galleryHtml}${videoStackHtml}${captionHtml}
+${musicHtml}${galleryHtml}${videoStackHtml}${captionHtml}
   </article>
 
   <nav class="pager" aria-label="글 이동">
@@ -1853,6 +2114,14 @@ async function saveDirectly() {
     return;
   }
 
+  const musicUrl = document.getElementById("post-music-url").value.trim();
+  const musicYoutubeId = extractYoutubeId(musicUrl);
+  if (musicUrl && !musicYoutubeId) {
+    alert("유튜브 음악 주소를 확인해 주세요.\n예: https://youtu.be/39Qdzx_Ge-g 또는 https://www.youtube.com/watch?v=39Qdzx_Ge-g");
+    document.getElementById("post-music-url").focus();
+    return;
+  }
+
   // 모달 열기 및 진행 상태 표시
   const modal = document.getElementById("done-modal");
   const modalIcon = document.getElementById("modal-icon");
@@ -1928,7 +2197,9 @@ async function saveDirectly() {
       date: postDate,
       rawBody: rawBody,
       photos: photos,
-      videos: videos
+      videos: videos,
+      musicYoutubeId: musicYoutubeId,
+      musicUrl: musicUrl
     });
 
     await syncBothBranches(`posts/${postId}.html`, postHtml, `[${isEdit ? '수정' : '발행'}] ${title} by ${author}`);
@@ -1947,8 +2218,15 @@ async function saveDirectly() {
       targetPost.rawBody = rawBody;
       targetPost.photos = photos;
       targetPost.videos = videos;
+      if (musicYoutubeId) {
+        targetPost.musicYoutubeId = musicYoutubeId;
+        targetPost.musicUrl = musicUrl;
+      } else {
+        delete targetPost.musicYoutubeId;
+        delete targetPost.musicUrl;
+      }
     } else {
-      allPosts.unshift({
+      const newPost = {
         id: postId,
         type: board,
         title: title,
@@ -1959,7 +2237,12 @@ async function saveDirectly() {
         rawBody: rawBody,
         photos: photos,
         videos: videos
-      });
+      };
+      if (musicYoutubeId) {
+        newPost.musicYoutubeId = musicYoutubeId;
+        newPost.musicUrl = musicUrl;
+      }
+      allPosts.unshift(newPost);
     }
 
     const postsJsonStr = JSON.stringify(allPosts, null, 2);
