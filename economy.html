@@ -168,6 +168,10 @@
   font-size: 10px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .pcard-switch:hover { border-color: var(--accent); color: var(--accent); }
+@media (min-width: 560px) {
+  .pcard-foot { flex-direction: column; align-items: stretch; gap: 5px; }
+  .pcard-switch { width: 100%; text-align: center; padding: 5px 0; }
+}
 
 /* ── 사회 전체 ──────────────────────────────── */
 .tot-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
