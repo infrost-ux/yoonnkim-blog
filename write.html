@@ -1340,15 +1340,13 @@ function updateMusicPreview() {
     return;
   }
 
-  const item = document.createElement("div");
-  item.innerHTML = `
+  preview.innerHTML = `
     <div class="music-preview-thumb"><img src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" alt="" loading="lazy"></div>
     <div class="music-preview-info">
       <strong>♪ 유튜브 음악이 연결되었습니다</strong>
       <small>영상 ID ${vid} · 이 글을 열면 음악 플레이어가 함께 뜹니다</small>
     </div>
     <button type="button" class="music-preview-del" onclick="clearMusic()" title="음악 빼기">✕</button>`;
-  preview.appendChild(item);
   preview.classList.add("is-on");
 }
 
