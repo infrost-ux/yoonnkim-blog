@@ -694,7 +694,7 @@
     var totProd = 0, totCons = 0;
     for (var j = 0; j < S.people.length; j++) {
       var q = S.people[j];
-      q.prod = q.qty * (q.job === 'farm' ? S.ricePrice : S.fishPrice);
+      q.prod = q.qty * (q.job === 'farm' ? S.ricePrice : (q.job === 'fish' ? S.fishPrice : S.medPrice));
       q.cons = perCapCons;
       q.surplus = q.prod - q.cons;
       q.cash += q.surplus;
