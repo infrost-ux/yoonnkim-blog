@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>모바일 확인용</title>
-<style>body{margin:0;background:#c9c4bb;font-family:sans-serif}iframe{display:block;border:0;background:#fff}</style>
-</head><body>
-<iframe src="econ-check.html?m=1" width="390" height="2700" title="모바일 390"></iframe>
+<style>
+body{margin:0;background:#c9c4bb;font-family:sans-serif;display:flex;gap:12px;padding:8px}
+.win{width:390px;height:836px;overflow:hidden;position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.win iframe{position:absolute;left:0;border:0;width:390px;height:5300px}
+</style></head><body>
+<div class="win"><iframe src="econ-check.html?a=1" style="top:-2480px" title="은행 구간"></iframe></div>
+<div class="win"><iframe src="econ-check.html?b=1" style="top:-3380px" title="정책·그래프 구간"></iframe></div>
+<div class="win"><iframe src="econ-check.html?c=1" style="top:-4280px" title="일지 구간"></iframe></div>
 </body></html>
