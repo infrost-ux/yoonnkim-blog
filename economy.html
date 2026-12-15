@@ -1147,10 +1147,12 @@
     ui.bkLoanRate.textContent = (loanRate() * 100).toFixed(1) + '%';
     ui.bkInt.textContent = signedWon(st.depInt);
     ui.bkIntSub.textContent = '대출 이자 ' + signedWon(st.loanInt);
-    ui.bkCap.textContent = won(cap);
-    ui.bkCapBar.style.width = Math.min(100, dep > 0 ? (cap / dep * 100) : 0).toFixed(1) + '%';
-    ui.bkCapNote.textContent = '초과 지급준비금 ' + signedWon(exc) + ' ÷ 지급준비율 ' +
-      Math.round(P.reserveRatio * 100) + '% = 지금 새로 만들 수 있는 대출 한도입니다. ' +
+    ui.bkCap.textContent = won(cap) + (cap >= 1 ? ' 남음' : '');
+    var usePct = S.reserves > 0 ? Math.max(0, exc) / S.reserves : 0;
+    ui.bkCapBar.style.width = Math.min(100, usePct * 100).toFixed(1) + '%';
+    ui.bkCapNote.textContent = '지급준비금 ' + won(S.reserves) + ' 중 필요 ' + won(req) + '를 뺀 초과 ' +
+      signedWon(exc) + '가 대출 재원입니다(막대 = 지급준비금 중 초과분 ' + Math.round(usePct * 100) + '%). ' +
+      '초과분 ÷ 지급준비율 ' + Math.round(P.reserveRatio * 100) + '% = 대출 여력. ' +
       (cap < 1 ? '한도가 다 차서 화폐 발행으로 지급준비금을 늘려야 합니다.' : '');
 
     var f = S.flow;
