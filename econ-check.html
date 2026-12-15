@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시중통화 경제 시뮬레이션 · 윤앤김</title>
+<meta name="description" content="윤앤김 미니게임 — 농부 셋과 어부 둘, 의사 하나. 여섯 사람이 만드는 잉여가치가 은행 예금으로 쌓이고 대출·이자로 시중통화(M2)가 늘어나는 경제 시뮬레이션. 금리·발행·대출을 직접 조절해 보세요.">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="시중통화 경제 시뮬레이션 · 윤앤김">
+<meta property="og:description" content="농부 셋, 어부 둘, 의사 하나. 잉여가치가 은행 예금이 되고, 대출과 이자가 시중통화(M2)를 늘리는 여섯 사람의 경제.">
+<meta property="og:url" content="https://yoonnkim.com/economy.html">
+<link rel="canonical" href="https://yoonnkim.com/economy.html">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="윤앤김">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css?v=20261214v1">
+<style>
+/* ══ 게임 선택 탭 (game.html과 같은 규칙) ═══════════════════════ */
+.game-tabs-wrap { padding-top: 12px; }
+.game-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper-soft);
+  color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.game-tab:hover { color: var(--accent); border-color: var(--accent); }
+.game-tab.is-current { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* ══ 시중통화 경제 시뮬레이션 ══════════════════════════════════ */
+.econ-page {
+  --card: #ffffff;
+  --card-2: #f7f4ee;
+  --track: rgba(28, 26, 23, 0.07);
+  --farm: #5f7d43;
+  --fish: #3a7089;
+  --med: #7a5f96;
+  --surplus: #33725e;
+  --deficit: #b0524a;
+  --m2: #9a5b3d;
+  --price: #8a7752;
+  --panel-shadow: 0 22px 46px -40px rgba(28, 26, 23, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  .econ-page {
+    --card: #191714;
+    --card-2: #211e1a;
+    --track: rgba(255, 255, 255, 0.09);
+    --farm: #9cbb6d;
+    --fish: #7fb4c9;
+    --med: #c0a3d6;
+    --surplus: #7cc4a8;
+    --deficit: #e08078;
+    --m2: #d79b78;
+    --price: #c8b483;
+    --panel-shadow: 0 22px 46px -30px rgba(0, 0, 0, 0.9);
+  }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.econ-hero { padding: 30px 0 24px; border-bottom: 1px solid var(--line); }
+.econ-hero h1 {
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(28px, 6.2vw, 42px); line-height: 1.18;
+  letter-spacing: -0.02em; margin: 12px 0 0;
+}
+.econ-hero p { margin: 13px 0 0; color: var(--muted); font-size: 15px; line-height: 1.78; max-width: 40em; }
+
+.econ-main { padding-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 17px 17px 18px; box-shadow: var(--panel-shadow);
+}
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sec-title { font-family: var(--font-serif); font-size: 16.5px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.sec-note { font-size: 11.5px; color: var(--muted); letter-spacing: 0.02em; }
+
+/* ── 상단 지표 ───────────────────────────────── */
+.hud-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+@media (min-width: 560px) { .hud-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 820px) { .hud-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.hud-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hud-k {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hud-v {
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(19px, 4.6vw, 25px); line-height: 1.12;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--ink);
+}
+.hud-v.is-m2 { color: var(--m2); }
+.hud-v.is-up { color: var(--surplus); }
+.hud-v.is-down { color: var(--deficit); }
+
+.delta {
+  display: flex; flex-wrap: wrap; gap: 5px 14px;
+  margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line);
+  font-size: 11.5px; color: var(--muted);
+}
+.delta b { font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ebtn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+  padding: 9px 17px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-soft);
+  font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .12s ease;
+}
+.ebtn:hover { border-color: var(--accent); color: var(--accent); }
+.ebtn:active { transform: scale(0.97); }
+.ebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ebtn.is-primary { background: var(--accent); border-color: var(--accent); color: #fffaf5; }
+.ebtn.is-primary:hover { background: #8a4f34; border-color: #8a4f34; color: #fffaf5; }
+.ebtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  .ebtn.is-primary { color: #1b1917; }
+  .ebtn.is-primary:hover { background: #e3ad8c; border-color: #e3ad8c; color: #1b1917; }
+}
+
+/* ── 사람 카드 ──────────────────────────────── */
+.ppl { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 13px; }
+@media (min-width: 470px) { .ppl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .ppl { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pcard {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 10px 11px 10px 13px;
+  border: 1px solid var(--line); border-radius: 13px; background: var(--card-2);
+}
+.pcard::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--farm); transition: background .3s ease;
+}
+.pcard[data-job="fish"]::before { background: var(--fish); }
+.pcard[data-job="med"]::before { background: var(--med); }
+.pcard-top { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.pcard-name { font-family: var(--font-serif); font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.pcard-job { font-size: 10.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+.prow { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.prow b { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prow.is-sur { margin-top: 2px; padding-top: 4px; border-top: 1px dashed var(--line); }
+.prow.is-sur b { font-size: 13px; color: var(--surplus); }
+.prow.is-sur.is-neg b { color: var(--deficit); }
+.pbar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin: -2px 0 2px; }
+.pbar i { display: block; height: 100%; border-radius: 2px; transition: width .4s ease; }
+.pbar-prod i { background: var(--farm); }
+.pcard[data-job="fish"] .pbar-prod i { background: var(--fish); }
+.pcard[data-job="med"] .pbar-prod i { background: var(--med); }
+.pbar-cons i { background: var(--muted); opacity: 0.45; }
+.pcard-foot { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 3px; }
+.pcard-cash { font-size: 9.5px; color: var(--muted); letter-spacing: 0.01em; white-space: nowrap; }
+.pcard-switches { display: flex; gap: 4px; }
+.pcard-switch {
+  flex: 1 1 0; min-width: 0; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  padding: 5px 2px; border-radius: 999px; font-family: inherit; text-align: center;
+  font-size: 10px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pcard-switch:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── 사회 전체 ──────────────────────────────── */
+.tot-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+.tot-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.tot-row b { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tot-row.is-sur b { color: var(--surplus); }
+.tot-row.is-sur.is-neg b { color: var(--deficit); }
+.stack { display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: var(--track); margin: 13px 0 9px; }
+.stack i { display: block; height: 100%; transition: width .4s ease; }
+.stack-cons { background: var(--muted); opacity: 0.4; }
+.stack-sur { background: var(--surplus); }
+.stack-sur.is-neg { background: var(--deficit); }
+.tot-note { font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+
+/* ── 정책 ──────────────────────────────────── */
+.policy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; }
+@media (min-width: 560px) { .policy-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pbtn {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2);
+  font-family: inherit; font-size: 12px; font-weight: 600; color: var(--ink-soft);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color .18s ease, color .18s ease, background .18s ease, transform .12s ease;
+}
+.pbtn:hover { border-color: var(--accent); }
+.pbtn:active { transform: scale(0.98); }
+.pbtn small { font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: 0.01em; }
+.pbtn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pbtn[aria-pressed="true"] small { color: var(--accent); }
+.tech-row { margin-top: 11px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+
+/* ── 은행 ──────────────────────────────────── */
+.moneyflow { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 13px; }
+@media (min-width: 620px) {
+  .moneyflow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; }
+}
+.mf-box {
+  display: flex; flex-direction: column; gap: 3px; justify-content: center;
+  padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); min-width: 0;
+}
+.mf-k { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mf-v {
+  font-family: var(--font-serif); font-weight: 600; font-size: clamp(18px, 4.6vw, 22px);
+  line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ink); letter-spacing: -0.01em;
+}
+.mf-s { font-size: 10.5px; color: var(--muted); }
+.mf-box.is-m2 { border-color: var(--m2); }
+.mf-box.is-m2 .mf-v { color: var(--m2); }
+.mf-mid {
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  padding: 6px 2px; font-size: 11.5px; color: var(--muted); min-width: 0;
+}
+.mf-mid span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mf-mid b { color: var(--ink-soft); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mf-note { margin: 10px 0 0; font-size: 11.5px; line-height: 1.62; color: var(--muted); }
+
+.bank-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+@media (min-width: 560px) { .bank-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .bank-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.bk-cell {
+  display: flex; flex-direction: column; gap: 1px; padding: 9px 11px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--card-2);
+}
+.bk-k {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.05em; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bk-cell b {
+  font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; line-height: 1.2;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.bk-cell small {
+  font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bk-cell.is-loan b { color: var(--m2); }
+
+.bank-bar { margin-top: 12px; }
+.bb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.bb-head b { font-family: var(--font-serif); font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bb-track { height: 7px; border-radius: 4px; background: var(--track); overflow: hidden; margin: 6px 0 5px; }
+.bb-track i { display: block; height: 100%; border-radius: 4px; background: var(--m2); transition: width .4s ease; }
+.bb-note { margin: 0; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+.bank-flow {
+  margin: 11px 0 0; padding-top: 10px; border-top: 1px dashed var(--line);
+  font-size: 11px; line-height: 1.62; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.pbank {
+  display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 3px; padding-top: 5px;
+  border-top: 1px dashed var(--line); font-size: 9.5px; color: var(--muted);
+}
+.pbank b { font-size: 10.5px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pbank b.is-pos { color: var(--surplus); }
+.pbank b.is-neg { color: var(--deficit); }
+.ebtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ebtn:disabled:hover { border-color: var(--line); color: var(--ink-soft); }
+@media (prefers-color-scheme: dark) {
+  .ebtn:disabled:hover { border-color: var(--line); color: var(--ink-soft); }
+}
+
+/* ── 그래프 ────────────────────────────────── */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--muted); margin: 10px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 13px; height: 2px; border-radius: 2px; background: var(--m2); }
+.legend .lg-sur i { background: var(--surplus); }
+.legend .lg-price i { background: var(--price); }
+.chart { display: block; width: 100%; height: 210px; }
+.chart-price { height: 112px; }
+.chart text { font-family: var(--font-sans); font-size: 9.5px; fill: var(--muted); }
+.chart .grid-line { stroke: var(--line); stroke-width: 1; }
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln-m2 { stroke: var(--m2); }
+.chart .ln-sur { stroke: var(--surplus); }
+.chart .ln-price { stroke: var(--price); }
+.chart .dot-m2 { fill: var(--m2); }
+.chart .dot-sur { fill: var(--surplus); }
+.chart .dot-price { fill: var(--price); }
+.chart .base-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.5; }
+.chart .area-price { fill: var(--price); opacity: 0.1; }
+.chart .cap-m2 { fill: var(--m2); font-weight: 600; }
+.chart .cap-sur { fill: var(--surplus); font-weight: 600; }
+.chart .cap-price { fill: var(--price); font-weight: 600; }
+.chart-note { font-size: 10.5px; color: var(--muted); margin: 2px 0 0; line-height: 1.5; }
+
+/* ── 경제 일지 ──────────────────────────────── */
+.log { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 330px; overflow-y: auto; }
+.log-item { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 9px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.log-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.log-turn { font-size: 10px; font-weight: 700; letter-spacing: 0.03em; color: var(--accent); padding-top: 2px; }
+.log-head { margin: 0; font-size: 12.5px; line-height: 1.62; color: var(--ink-soft); }
+.log-meta { margin: 3px 0 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+.log-item.is-down .log-head { color: var(--ink-soft); }
+.log-item.is-note .log-turn { color: var(--m2); }
+
+/* ── 읽는 법 ───────────────────────────────── */
+.guide { margin-top: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 13px 16px; }
+.guide summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.guide ul { margin: 10px 0 2px; padding-left: 18px; font-size: 12px; line-height: 1.75; color: var(--muted); }
+.guide li { margin-bottom: 4px; }
+.guide b { color: var(--ink-soft); font-weight: 600; }
+</style>
+</head>
+<body class="econ-page">
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">Yoon &amp; Kim</a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="index.html">글</a>
+      <a href="photos.html">사진</a>
+      <a href="videos.html">영상</a>
+      <a href="game.html" style="color:var(--accent);">게임</a>
+      <a href="index.html#about">소개</a>
+      <a href="write.html" style="color:var(--accent);">글쓰기</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap game-tabs-wrap">
+  <nav class="game-tabs" aria-label="게임 선택">
+    <a class="game-tab" href="game.html">🌉 원주율 유리다리</a>
+    <a class="game-tab is-current" href="economy.html" aria-current="page">💰 시중통화(M2) 경제 게임</a>
+  </nav>
+</div>
+
+<main>
+  <section class="econ-hero">
+    <div class="wrap">
+      <span class="eyebrow">Six Hands · M2</span>
+      <h1>시중통화 경제 시뮬레이션</h1>
+      <p>농부 셋과 어부 둘, 그리고 의사 하나. 여섯 사람이 한 턴에 만들어 내는 가치와 살아가며 쓰는 가치, 그리고 남는 <b>잉여가치</b>가 <b>은행 예금</b>으로 쌓이고 <b>대출</b>로 다시 풀립니다. 통화를 발행하고, 금리를 올리고 내리고, 대출을 실행하고 갚으며 <b>시중통화(M2)</b>가 어떻게 늘어나는지 — 이자와 신용창조가 만드는 돈의 흐름을 직접 돌려 보세요.</p>
+    </div>
+  </section>
+
+  <section class="wrap econ-main" aria-label="시중통화 경제 시뮬레이션">
+
+    <!-- ── 지표와 조작 ── -->
+    <div class="panel" id="board">
+      <div class="hud-grid">
+        <div class="hud-cell">
+          <span class="hud-k">턴</span>
+          <span class="hud-v" id="hud-turn">1기</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-k">본원통화 M0</span>
+          <span class="hud-v" id="hud-m0">₩60,000</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-k">시중통화 M2</span>
+          <span class="hud-v is-m2" id="hud-m2">₩100,000</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-k">물가지수</span>
+          <span class="hud-v" id="hud-price">100.0</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-k">이번 턴 잉여</span>
+          <span class="hud-v is-up" id="hud-surplus">＋₩0</span>
+        </div>
+      </div>
+
+      <div class="delta" id="hud-delta">
+        <span>M2 <b>—</b></span>
+        <span>물가 <b>—</b></span>
+        <span>예금 <b>₩55,000</b></span>
+        <span>대출 <b>₩45,000</b></span>
+        <span>기준금리 <b>3.0%</b></span>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="ebtn is-primary" id="btn-next">다음 턴 <span aria-hidden="true">▶</span></button>
+        <button type="button" class="ebtn" id="btn-auto" aria-pressed="false"><span id="btn-auto-label">자동 진행</span></button>
+        <button type="button" class="ebtn" id="btn-reset">↺ 초기화</button>
+      </div>
+      <p class="sr-only" aria-live="polite" id="sr-turn"></p>
+    </div>
+
+    <!-- ── 여섯 사람 ── -->
+    <div class="panel">
+      <div class="sec-head">
+        <h2 class="sec-title">여섯 사람</h2>
+        <span class="sec-note" id="head-count">농부 3 · 어부 2 · 의사 1</span>
+      </div>
+      <div class="ppl" id="people"></div>
+      <p class="chart-note">가로 막대는 이번 턴 생산가치와 소모가치를 여섯 사람 중 가장 큰 값에 맞춰 그린 것입니다. <b>잉여 = 생산 − 소모</b>이고, 잉여에서 <b>대출 이자</b>를 낸 뒤 남은 몫이 <b>예금(저축)</b>과 <b>부채 상환</b>으로 갑니다. 카드 아래 <b>예금 · 대출 · 이자 · 순자산</b>은 그 사람의 은행 계좌입니다. 버튼으로 농업 · 어업 · 서비스업(의사) 중 다른 일자리로 전직할 수 있습니다.</p>
+    </div>
+
+    <!-- ── 사회 전체 ── -->
+    <div class="panel">
+      <div class="sec-head">
+        <h2 class="sec-title">사회 전체</h2>
+        <span class="sec-note">한 턴 합계</span>
+      </div>
+      <div class="tot-list">
+        <div class="tot-row"><span>총 생산가치</span><b id="tot-prod">₩0</b></div>
+        <div class="tot-row"><span>총 소모가치</span><b id="tot-cons">₩0</b></div>
+        <div class="tot-row is-sur" id="tot-sur-row"><span>총 잉여가치</span><b id="tot-sur">＋₩0</b></div>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <i class="stack-cons" id="stack-cons"></i>
+        <i class="stack-sur" id="stack-sur"></i>
+      </div>
+      <p class="tot-note" id="tot-note">한 턴을 눌러 생산을 시작하세요.</p>
+    </div>
+
+    <!-- ── 시중은행 ── -->
+    <div class="panel" id="bank">
+      <div class="sec-head">
+        <h2 class="sec-title">🏦 시중은행</h2>
+        <span class="sec-note">예금 · 대출 · 지급준비금</span>
+      </div>
+
+      <div class="moneyflow">
+        <div class="mf-box">
+          <span class="mf-k">본원통화 M0</span>
+          <b class="mf-v" id="mf-m0">₩60,000</b>
+          <span class="mf-s">중앙은행이 발행한 돈</span>
+        </div>
+        <div class="mf-mid">
+          <span>시중 현금 <b id="mf-cash">₩45,000</b></span>
+          <span>지급준비금 <b id="mf-reserve">₩15,000</b></span>
+          <span>은행 예금 <b id="mf-dep">₩55,000</b></span>
+        </div>
+        <div class="mf-box is-m2">
+          <span class="mf-k">시중통화 M2</span>
+          <b class="mf-v" id="mf-m2">₩100,000</b>
+          <span class="mf-s">현금 + 은행 예금</span>
+        </div>
+      </div>
+      <p class="mf-note" id="mf-note">M2는 시중 현금과 은행 예금을 더한 값입니다. 은행이 대출을 만들면 그만큼 새 예금이 생겨 M2가 늘어납니다(신용창조).</p>
+
+      <div class="bank-grid">
+        <div class="bk-cell"><span class="bk-k">총 예금(저축)</span><b id="bk-dep">₩55,000</b></div>
+        <div class="bk-cell is-loan"><span class="bk-k">총 대출(신용창조)</span><b id="bk-loan">₩45,000</b></div>
+        <div class="bk-cell"><span class="bk-k">지급준비금</span><b id="bk-res">₩15,000</b></div>
+        <div class="bk-cell"><span class="bk-k">지급준비율</span><b id="bk-rr">15%</b><small id="bk-excess">필요 ₩8,250 · 초과 ＋₩6,750</small></div>
+        <div class="bk-cell"><span class="bk-k">기준금리</span><b id="bk-base">3.0%</b></div>
+        <div class="bk-cell"><span class="bk-k">예금 금리</span><b id="bk-deprate">3.0%</b></div>
+        <div class="bk-cell"><span class="bk-k">대출 금리</span><b id="bk-loanrate">4.5%</b></div>
+        <div class="bk-cell"><span class="bk-k">이번 턴 이자</span><b id="bk-int">＋₩0</b><small id="bk-int-sub">예금 이자 / 대출 이자</small></div>
+      </div>
+
+      <div class="bank-bar">
+        <div class="bb-head"><span>대출 여력</span><b id="bk-cap">₩45,000</b></div>
+        <div class="bb-track" aria-hidden="true"><i id="bk-capbar"></i></div>
+        <p class="bb-note" id="bk-capnote">초과 지급준비금으로 새로 만들 수 있는 대출 한도입니다.</p>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="ebtn" id="pol-rate-down">기준금리 −0.5%p</button>
+        <button type="button" class="ebtn" id="pol-rate-up">기준금리 ＋0.5%p</button>
+        <button type="button" class="ebtn is-primary" id="pol-loan">🏦 신규 대출 ＋₩5,000</button>
+        <button type="button" class="ebtn" id="pol-repay">💳 대출 상환 −₩5,000</button>
+      </div>
+      <p class="bank-flow" id="bank-flow">지난 턴 이후 M2 변동 — 새로 대출하거나 이자를 받으면 여기에 표시됩니다.</p>
+    </div>
+
+    <!-- ── 통화·경제 정책 ── -->
+    <div class="panel">
+      <div class="sec-head">
+        <h2 class="sec-title">통화 · 경제 정책</h2>
+        <span class="sec-note">중앙은행 · 기술 투자</span>
+      </div>
+      <div class="policy-grid">
+        <button type="button" class="pbtn" id="pol-issue">💵 화폐 발행<small>본원통화·M2 ＋₩5,000</small></button>
+        <button type="button" class="pbtn" id="pol-withdraw">🔥 화폐 회수<small>본원통화·M2 −₩5,000</small></button>
+        <button type="button" class="pbtn" id="pol-farm">🚜 농업 기술 투자<small>₩5,000 대출 · 생산 ＋12%</small></button>
+        <button type="button" class="pbtn" id="pol-fish">🎣 어업 기술 투자<small>₩5,000 대출 · 생산 ＋12%</small></button>
+        <button type="button" class="pbtn" id="pol-med">🩺 의료·서비스 투자<small>₩5,000 대출 · 서비스 ＋12%</small></button>
+      </div>
+      <p class="tech-row" id="tech-row">농업 기술 ×1.00 · 어업 기술 ×1.00 · 의료 기술 ×1.00</p>
+    </div>
+
+    <!-- ── 추이 그래프 ── -->
+    <div class="panel">
+      <div class="sec-head">
+        <h2 class="sec-title">추이</h2>
+        <span class="sec-note">턴별 흐름</span>
+      </div>
+      <div class="legend">
+        <span class="lg-m2"><i></i>시중통화 M2 (왼쪽 축)</span>
+        <span class="lg-sur"><i></i>총 잉여가치 (오른쪽 축)</span>
+      </div>
+      <svg class="chart" id="chart-main" role="img" aria-label="턴별 시중통화와 총 잉여가치 추이 그래프"></svg>
+      <div class="legend">
+        <span class="lg-price"><i></i>물가지수 (100 = 시작)</span>
+      </div>
+      <svg class="chart chart-price" id="chart-price" role="img" aria-label="턴별 물가지수 그래프"></svg>
+      <p class="chart-note">예금 이자와 신규 대출로 돈이 생산보다 빨리 늘면 M2 선이 위로 꺾이고 물가가 따라 올라갑니다. 생산만 늘고 돈이 그대로면 물가는 내려갑니다.</p>
+    </div>
+
+    <!-- ── 경제 일지 ── -->
+    <div class="panel">
+      <div class="sec-head">
+        <h2 class="sec-title">경제 일지</h2>
+        <span class="sec-note">왜 그렇게 됐는지</span>
+      </div>
+      <ol class="log" id="log"></ol>
+    </div>
+
+    <details class="guide">
+      <summary>이 게임 읽는 법</summary>
+      <ul>
+        <li><b>생산가치</b> — 그 사람이 한 턴에 만들어 낸 쌀·생선·의료 서비스의 값(지금 물가 기준).</li>
+        <li><b>소모가치</b> — 여섯 사람이 살아가며 먹고 쓰는 몫(1인당 쌀 1.8단위 + 생선 1.2단위 + 의료 0.4단위 + 생활비 ₩1,000).</li>
+        <li><b>의사(서비스업)</b> — 쌀·생선을 캐지 않고 진료·돌봄 서비스를 생산합니다. 의사가 1명 이상이면 사회가 건강해 전체 생산이 오르고, <b>0명이 되면 의료 공백</b>으로 생산이 크게 떨어집니다.</li>
+        <li><b>잉여가치</b> — 생산 − 소모. 여기서 대출 이자를 내고, 남은 몫이 예금(저축)과 부채 상환으로 갑니다. 모자라면 은행에서 새로 빌립니다.</li>
+        <li><b>은행 예금(저축)</b> — 시민들이 번 돈을 맡긴 몫입니다. 매 턴 <b>예금 금리</b>만큼 이자가 붙고, 그 이자는 은행이 <b>새 예금을 만들어</b> 지급하므로 <b>M2가 늘어납니다</b>.</li>
+        <li><b>대출(신용창조)</b> — 은행이 대출을 실행하면 차입자의 예금 계좌에 새 돈이 생깁니다. 그래서 대출이 늘면 M2도 늘고, 갚으면 M2가 줄어듭니다. 대출 이자는 차입자가 이번 턴 소득에서 냅니다.</li>
+        <li><b>지급준비금 · 지급준비율</b> — 은행은 예금의 15%를 지급준비금으로 남기고 나머지를 대출합니다. <b>초과 지급준비금 ÷ 지급준비율</b>이 새로 만들 수 있는 <b>대출 여력</b>입니다.</li>
+        <li><b>본원통화(M0)와 시중통화(M2)</b> — M0는 중앙은행이 발행한 돈(현금 + 지급준비금), M2는 시민이 가진 돈(현금 + 예금)입니다. <b>M2 = 현금 + 예금</b>.</li>
+        <li><b>M2를 움직이는 것</b> — ① 화폐 발행(+)·회수(−) ② 예금 이자(+) ③ 신규 대출(+)·상환(−). 저축은 현금이 예금으로 자리를 옮기는 것이라 M2는 그대로입니다. 경제 일지에 매 턴 이 내역이 금액으로 적힙니다.</li>
+        <li><b>기준금리</b> — 올리면 예금·대출 금리가 함께 올라 이자가 커지고, 내리면 줄어듭니다(금리는 <b>한 턴 기준</b>). 금리를 올리면 M2가 더 빨리 불고 부채 부담도 커집니다.</li>
+        <li><b>화폐 발행</b> — 발행한 돈은 은행 <b>지급준비금(60%)</b>과 <b>시중 현금(40%)</b>으로 나뉘어 들어갑니다. 지급준비금이 늘면 대출 여력이 커지고, 현금이 늘면 저축할 여지도 생깁니다.</li>
+        <li><b>물가지수</b> — 시작을 100으로 둔 값. M2가 생산보다 빨리 늘면 오르고, 생산이 더 빨리 늘면 내립니다.</li>
+        <li><b>직업 비율</b> — 땅과 바다에는 한계가 있어 한쪽으로 몰리면 1인당 생산이 줄고, 그 물건값이 출렁입니다. 의사를 뽑느라 농부·어부가 줄면 식량이 모자라질 수도 있습니다.</li>
+        <li>대출을 계속 늘리면 대출 여력이 바닥납니다. 그때는 <b>화폐 발행</b>으로 지급준비금을 늘리면 다시 대출할 수 있습니다. 초기화로 처음 여섯 사람에게 돌아갈 수 있습니다.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 윤앤김 (Yoon &amp; Kim)</span>
+    <span>yoonnkim.com</span>
+  </div>
+</footer>
+
+<style>
+/* 유튜브 미니 플레이어 — 외부 CSS가 늦게 오더라도 항상 뜨도록 인라인으로 둡니다. */
+.ytm-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;border:1px solid #e5dfd4;background:rgba(251,250,246,0.92);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);color:#3b3733;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(28,26,23,0.13);-webkit-tap-highlight-color:transparent;transition:color .18s ease,border-color .18s ease,transform .12s ease}
+.ytm-toggle:hover{color:#9a5b3d;border-color:#dfcdbd}
+.ytm-toggle:active{transform:scale(0.96)}
+.ytm-toggle:focus-visible{outline:2px solid #9a5b3d;outline-offset:3px}
+.ytm-toggle svg{display:block}
+.ytm-toggle .ytm-icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:#9a5b3d}
+.ytm-toggle .ytm-label{display:inline-block;white-space:nowrap}
+.ytm-panel{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:min(264px,calc(100vw - 32px));background:#fbfaf6;border:1px solid #e5dfd4;border-radius:14px;box-shadow:0 12px 32px rgba(28,26,23,0.22);overflow:hidden;display:none}
+.ytm-panel.is-open{display:block}
+.ytm-head{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-bottom:1px solid #efe8db;background:#fbfaf6}
+.ytm-title{flex:1;min-width:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.02em;color:#3b3733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm-head .ytm-btn{flex:none;border:0;background:transparent;color:#8c857b;font-family:inherit;font-size:11.5px;font-weight:600;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytm-head .ytm-btn:hover{color:#9a5b3d;background:#f3ede2}
+.ytm-head .ytm-btn:focus-visible{outline:2px solid #9a5b3d;outline-offset:1px}
+.ytm-frame{display:block;width:100%;height:150px;border:0;background:#141210}
+@supports (aspect-ratio:16/9){.ytm-frame{height:auto;aspect-ratio:16/9}}
+.has-ytm .site-footer{padding-bottom:104px}
+@media (prefers-color-scheme: dark){
+  .ytm-toggle{background:rgba(27,25,23,0.88);border-color:#2c2925;color:#d6cfc4;box-shadow:0 4px 18px rgba(0,0,0,0.5)}
+  .ytm-toggle:hover{color:#d79b78;border-color:#3a352f}
+  .ytm-toggle .ytm-icon{color:#d79b78}
+  .ytm-toggle:focus-visible{outline-color:#d79b78}
+  .ytm-panel{background:#1b1917;border-color:#2c2925;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
+  .ytm-head{background:#1b1917;border-color:#2c2925}
+  .ytm-title{color:#d6cfc4}
+  .ytm-head .ytm-btn{color:#8f877c}
+  .ytm-head .ytm-btn:hover{color:#d79b78;background:#262220}
+}
+</style>
+<div id="ytm-panel" class="ytm-panel" role="dialog" aria-label="배경음악 유튜브 플레이어" aria-hidden="true">
+  <div class="ytm-head">
+    <span class="ytm-title">화양연화 · Yumeji's Theme</span>
+    <button id="ytm-collapse" class="ytm-btn" type="button" title="플레이어 접기">접기</button>
+    <button id="ytm-close" class="ytm-btn" type="button" title="플레이어 닫기">닫기</button>
+  </div>
+  <iframe id="ytm-frame" class="ytm-frame" title="화양연화 OST — Yumeji's Theme" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+</div>
+<button id="ytm-toggle" class="ytm-toggle" type="button" aria-expanded="false" aria-label="화양연화 OST 재생" title="화양연화 OST (유튜브)">
+  <span class="ytm-icon" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .74.8 1.2 1.44.83l11.06-6.8a.98.98 0 0 0 0-1.66L9.44 4.37A.98.98 0 0 0 8 5.2z"/></svg>
+  </span>
+  <span class="ytm-label">음악</span>
+</button>
+<script>
+(function () {
+  var VIDEO_ID = '39Qdzx_Ge-g';
+  var KEY = 'yoonnkim-ytm-open';
+  var panel = document.getElementById('ytm-panel');
+  var frame = document.getElementById('ytm-frame');
+  var btn = document.getElementById('ytm-toggle');
+  var collapseBtn = document.getElementById('ytm-collapse');
+  var closeBtn = document.getElementById('ytm-close');
+  if (!panel || !frame || !btn || !collapseBtn || !closeBtn) return;
+  document.body.classList.add('has-ytm');
+
+  function src(autoplay) {
+    return 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+      '?rel=0&loop=1&playlist=' + VIDEO_ID + '&playsinline=1' + (autoplay ? '&autoplay=1' : '');
+  }
+  function paint(open) {
+    panel.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    btn.style.display = open ? 'none' : '';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { sessionStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+  }
+  function openPlayer(autoplay) {
+    if (!frame.getAttribute('src')) frame.src = src(autoplay);
+    paint(true);
+  }
+
+  btn.addEventListener('click', function () { openPlayer(true); });
+  collapseBtn.addEventListener('click', function () { paint(false); });
+  closeBtn.addEventListener('click', function () {
+    frame.removeAttribute('src');
+    paint(false);
+  });
+
+  var want = false;
+  try { want = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (want) openPlayer(false);
+})();
+</script>
+
+<script>
+/* ══ 시중통화(M2) 경제 시뮬레이션 ══════════════════════════════
+   여섯 사람(농부 3 · 어부 2 · 의사 1)이 턴마다 생산·소모·잉여를 만들고,
+   그 잉여가 은행 예금으로 쌓이거나 대출 상환에 쓰입니다.
+   M2 = 시중 현금 + 은행 예금,  M0 = 시중 현금 + 지급준비금.
+   통화 발행·회수, 예금 이자, 신규 대출(신용창조)만 M2를 움직입니다.
+   외부 라이브러리 없이 동작합니다. */
+(function () {
+  'use strict';
+
+  var NAMES = [
+    { name: '민수', skill: 1.03 },
+    { name: '영희', skill: 0.98 },
+    { name: '정호', skill: 1.00 },
+    { name: '수진', skill: 1.05 },
+    { name: '태우', skill: 0.95 },
+    { name: '지아', skill: 1.02 }
+  ];
+
+  /* 시작 저축·대출 (합계 예금 ₩55,000 · 대출 ₩45,000) */
+  var START_DEPOSIT = [9500, 8500, 9000, 10000, 8000, 10000];
+  var START_LOAN = [8000, 7000, 7500, 8500, 6500, 7500];
+
+  var JOB_LABEL = {
+    farm: { icon: '🌾', job: '농부', to: '농업으로' },
+    fish: { icon: '🎣', job: '어부', to: '어업으로' },
+    med:  { icon: '🩺', job: '의사', to: '서비스로' }
+  };
+
+  var P = {
+    riceBase: 1000,      // 쌀 1단위 기준가
+    fishBase: 1500,      // 생선 1단위 기준가
+    medBase: 1200,       // 의료·서비스 1단위 기준가
+    riceYield: 7,        // 농부 1명 기본 생산(단위)
+    fishYield: 4.5,      // 어부 1명 기본 생산(단위)
+    medYield: 6,         // 의사 1명 기본 생산(단위)
+    needRice: 1.8,       // 1인당 쌀 소비(단위)
+    needFish: 1.2,       // 1인당 생선 소비(단위)
+    needMed: 0.4,        // 1인당 의료·서비스 소비(단위)
+    living: 1000,        // 1인당 생활비(연료·도구 등)
+    cashStart: 45000,    // 시중 현금
+    reserveStart: 15000, // 은행 지급준비금
+    cashShare: 0.4,      // 발행한 돈 중 시중 현금으로 가는 몫 (나머지는 지급준비금)
+    reserveRatio: 0.15,  // 지급준비율
+    baseRate: 0.030,     // 기준금리 = 예금 금리
+    spread: 0.015,       // 대출 금리 = 기준금리 + 1.5%p
+    rateStep: 0.005,
+    rateMin: 0.005,
+    rateMax: 0.100,
+    saveShare: 0.35,     // 잉여 중 예금으로 가는 몫
+    repayShare: 0.08,    // 잉여 중 부채 상환에 쓰는 몫
+    cashFloor: 0.10,     // 시중 현금은 M2의 10% 아래로 내려가지 않습니다 (현금 비중)
+    techGain: 0.12,
+    techCost: 5000,
+    loanStep: 5000,
+    issue: 5000,
+    autoMs: 2200
+  };
+
+  var S = {};
+  var ui = {};
+  var timer = null;
+
+  /* ── 작은 도우미 ───────────────────────────── */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function r0(v) { return Math.round(v); }
+  function num(v) { return r0(v).toLocaleString('ko-KR'); }
+  function won(v) { return '₩' + num(v); }
+  function signedWon(v) {
+    var s = r0(v);
+    var sign = s > 0 ? '＋' : (s < 0 ? '−' : '');
+    return sign + '₩' + num(Math.abs(s));
+  }
+  function signedPct(v) {
+    var s = v * 100;
+    var sign = s > 0.05 ? '＋' : (s < -0.05 ? '−' : '');
+    return sign + Math.abs(s).toFixed(1) + '%';
+  }
+  function shortNum(v) {
+    var a = Math.abs(v);
+    if (a >= 10000) return (v / 10000).toFixed(1) + '만';
+    return Math.round(v).toLocaleString('ko-KR');
+  }
+  function farmEff(n) { return n <= 0 ? 0 : Math.max(0.35, 1 - 0.08 * (n - 1)); }
+  function fishEff(n) { return n <= 0 ? 0 : Math.max(0.30, 1 - 0.10 * (n - 1)); }
+  function medEff(n) { return n <= 0 ? 0 : Math.max(0.5, 1 - 0.05 * (n - 1)); }
+  /* 의사가 있으면 사회가 건강해 전체 생산이 오르고, 0명이면 의료 공백으로 떨어집니다. */
+  function healthFactor(n) { return n > 0 ? 1 + 0.05 * Math.min(n, 3) : 0.85; }
+  function counts() {
+    var f = 0, s = 0, m = 0;
+    for (var i = 0; i < S.people.length; i++) {
+      if (S.people[i].job === 'farm') f++; else if (S.people[i].job === 'fish') s++; else m++;
+    }
+    return { farm: f, fish: s, med: m };
+  }
+  function priceIndex() {
+    return (0.5 * S.ricePrice / P.riceBase + 0.35 * S.fishPrice / P.fishBase + 0.15 * S.medPrice / P.medBase) * 100;
+  }
+
+  /* ── 은행 계산 ─────────────────────────────── */
+  function depositsTotal() {
+    var t = 0;
+    for (var i = 0; i < S.people.length; i++) t += S.people[i].deposit;
+    return t;
+  }
+  function loansTotal() {
+    var t = 0;
+    for (var i = 0; i < S.people.length; i++) t += S.people[i].loan;
+    return t;
+  }
+  function m2() { return S.cash + depositsTotal(); }
+  function m0() { return S.cash + S.reserves; }
+  function depRate() { return S.baseRate; }
+  function loanRate() { return S.baseRate + P.spread; }
+  function requiredReserves() { return P.reserveRatio * depositsTotal(); }
+  function excessReserves() { return S.reserves - requiredReserves(); }
+  /* 초과 지급준비금으로 새로 만들 수 있는 대출(＝새 예금) 한도 */
+  function capacity() { return Math.max(0, excessReserves() / P.reserveRatio); }
+
+  function weights(prop) {
+    var tot = 0, i, w = [];
+    for (i = 0; i < S.people.length; i++) {
+      w.push(Math.max(0, S.people[i][prop]));
+      tot += w[i];
+    }
+    if (tot <= 0) {
+      for (i = 0; i < S.people.length; i++) w[i] = 1;
+      tot = S.people.length;
+    }
+    return { w: w, tot: tot };
+  }
+  /* 같은 비중으로 대출과 예금을 함께 늘립니다 (신규 대출 → 차입자 계좌에 입금) */
+  function addBoth(loanAmt, depAmt) {
+    var wt = weights('loan'), i, p;
+    for (i = 0; i < S.people.length; i++) {
+      p = S.people[i];
+      p.loan += loanAmt * wt.w[i] / wt.tot;
+      p.deposit += depAmt * wt.w[i] / wt.tot;
+    }
+  }
+  function addDeposits(amt) {
+    var wt = weights('deposit'), i;
+    for (i = 0; i < S.people.length; i++) S.people[i].deposit += amt * wt.w[i] / wt.tot;
+  }
+  function addLoansToJob(job, amt) {
+    var ids = [], i;
+    for (i = 0; i < S.people.length; i++) if (S.people[i].job === job) ids.push(S.people[i]);
+    if (!ids.length) { addBoth(amt, 0); return; }
+    for (i = 0; i < ids.length; i++) ids[i].loan += amt / ids.length;
+  }
+  /* 예금만 비례해서 줄입니다 (화폐 회수). 실제로 줄어든 금액을 돌려줍니다. */
+  function reduceDeposits(amt) {
+    var d = depositsTotal();
+    if (d <= 0) return 0;
+    var take = Math.min(amt, d);
+    var f = (d - take) / d;
+    for (var i = 0; i < S.people.length; i++) S.people[i].deposit *= f;
+    return take;
+  }
+  /* 대출과 예금을 같은 금액만큼 함께 줄입니다 (대출 상환). 돌려주는 값은 실제 상환액. */
+  function repayPairs(amt) {
+    var i, p;
+    var wt = weights('loan');
+    var shares = [], capped = [], guard = 0;
+    for (i = 0; i < S.people.length; i++) shares.push(amt * wt.w[i] / wt.tot);
+    while (guard++ < 4) {
+      var short = 0, freeW = 0;
+      for (i = 0; i < S.people.length; i++) {
+        if (capped[i]) continue;
+        p = S.people[i];
+        if (shares[i] > p.deposit) { short += shares[i] - p.deposit; shares[i] = p.deposit; capped[i] = true; }
+        else freeW += wt.w[i];
+      }
+      if (short <= 0.5 || freeW <= 0) break;
+      for (i = 0; i < S.people.length; i++) if (!capped[i]) shares[i] += short * wt.w[i] / freeW;
+    }
+    var done = 0;
+    for (i = 0; i < S.people.length; i++) {
+      p = S.people[i];
+      var r = Math.min(shares[i], p.loan, p.deposit);
+      if (r > 0) { p.loan -= r; p.deposit -= r; done += r; }
+    }
+    return done;
+  }
+
+  /* ── 상태 초기화 ───────────────────────────── */
+  function blankStats() {
+    return {
+      F: 3, Sf: 2, M: 1, prod: 0, cons: 0, surplus: 0,
+      price: 100, prevPrice: 100, dM2: 0, m2Pct: 0, inflPct: 0,
+      out: 0, outGrowth: 0, riceOut: 0, fishOut: 0, medOut: 0,
+      health: 1, shortage: [],
+      weather: 1, luck: 1, perCapCons: 0, moneyNote: '', priceNote: '',
+      depInt: 0, loanInt: 0, saved: 0, repaid: 0, borrowed: 0, cashOut: 0, flowDelta: 0
+    };
+  }
+  function reset() {
+    stopAuto();
+    S = {
+      turn: 0,
+      people: NAMES.map(function (n, i) {
+        return {
+          id: i, name: n.name, skill: n.skill,
+          job: i < 3 ? 'farm' : (i < 5 ? 'fish' : 'med'),
+          qty: 0, prod: 0, cons: 0, surplus: 0, interest: 0,
+          deposit: START_DEPOSIT[i], loan: START_LOAN[i], wantSave: 0
+        };
+      }),
+      ricePrice: P.riceBase,
+      fishPrice: P.fishBase,
+      medPrice: P.medBase,
+      riceRel: 1,
+      fishRel: 1,
+      medRel: 1,
+      level: 1,
+      cash: P.cashStart,
+      reserves: P.reserveStart,
+      baseRate: P.baseRate,
+      farmTech: 1,
+      fishTech: 1,
+      medTech: 1,
+      prevM2: P.cashStart + 55000,
+      history: [],
+      log: [],
+      stats: blankStats(),
+      flow: null
+    };
+    S.flow = { openM2: m2(), issue: 0, withdraw: 0, depInt: 0, loanInt: 0, newLoan: 0, repay: 0, save: 0, cashOut: 0 };
+    S.history.push({
+      turn: 0, m2: m2(), surplus: 0, prod: 0, cons: 0, price: 100,
+      debt: loansTotal(), dep: depositsTotal(), F: 3, Sf: 2, M: 1
+    });
+    addLog(0, 'note', '농부 3명, 어부 2명, 의사 1명으로 시작합니다.',
+      '본원통화 ' + won(m0()) + '(시중 현금 ' + won(S.cash) + ' + 지급준비금 ' + won(S.reserves) + '), 예금 ' + won(depositsTotal()) +
+      ', 대출 ' + won(loansTotal()) + ', M2 ' + won(m2()) + '. 다음 턴을 누르면 생산·소비와 함께 예금 이자·대출 이자가 붙습니다.');
+    step(true);
+  }
+
+  /* ── 한 턴 진행 ────────────────────────────── */
+  function step(first) {
+    var c = counts();
+    var F = c.farm, Sf = c.fish;
+    S.turn += 1;
+
+    var priceBefore = priceIndex();
+    var prevOut = S.stats.out || 0;
+    var m2Before = m2();
+    var f = S.flow;
+
+    /* 1) 대출 이자 — 이번 턴 소득에서 은행에 냅니다 (M2는 그대로) */
+    var lr = loanRate();
+    var loanInt = 0;
+    for (var i = 0; i < S.people.length; i++) {
+      var pi = S.people[i];
+      pi.interest = pi.loan * lr;
+      loanInt += pi.interest;
+    }
+    f.loanInt += loanInt;
+
+    /* 2) 예금 이자 — 은행이 새 예금을 만들어 지급합니다 (M2 증가) */
+    var dr = depRate();
+    var depInt = 0;
+    for (i = 0; i < S.people.length; i++) {
+      var pd = S.people[i];
+      var di = pd.deposit * dr;
+      if (di > 0) { pd.deposit += di; depInt += di; }
+    }
+    f.depInt += depInt;
+
+    /* 3) 생산 — 날씨·조황, 한계 생산성 */
+    var weather = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.06;
+    var luck = first ? 1 : 1 + (Math.random() * 2 - 1) * 0.08;
+    var fe = farmEff(F), se = fishEff(Sf), me = medEff(c.med);
+    var health = healthFactor(c.med);
+    var riceOut = 0, fishOut = 0, medOut = 0, outBase = 0;
+    for (i = 0; i < S.people.length; i++) {
+      var p = S.people[i];
+      if (p.job === 'farm') {
+        p.qty = P.riceYield * S.farmTech * fe * weather * p.skill * health;
+        riceOut += p.qty;
+      } else if (p.job === 'fish') {
+        p.qty = P.fishYield * S.fishTech * se * luck * p.skill * health;
+        fishOut += p.qty;
+      } else {
+        p.qty = P.medYield * S.medTech * me * p.skill;
+        medOut += p.qty;
+      }
+      outBase += p.qty * (p.job === 'farm' ? P.riceBase : (p.job === 'fish' ? P.fishBase : P.medBase));
+    }
+
+    /* 4) 소비 — 1인당 필요량, 공급이 모자라면 배급이 줄어듭니다 */
+    var pop = S.people.length;
+    var riceNeed = pop * P.needRice;
+    var fishNeed = pop * P.needFish;
+    var medNeed = pop * P.needMed;
+    var ricePer = Math.min(P.needRice, riceOut / pop);
+    var fishPer = Math.min(P.needFish, fishOut / pop);
+    var medPer = Math.min(P.needMed, medOut / pop);
+    var shortage = [];
+    if (ricePer < P.needRice * 0.995) shortage.push('쌀');
+    if (fishPer < P.needFish * 0.995) shortage.push('생선');
+    if (medPer < P.needMed * 0.995) shortage.push('의료');
+
+    var perCapCons = ricePer * S.ricePrice + fishPer * S.fishPrice + medPer * S.medPrice + P.living;
+    var totProd = 0, totCons = 0;
+    for (var j = 0; j < S.people.length; j++) {
+      var q = S.people[j];
+      q.prod = q.qty * (q.job === 'farm' ? S.ricePrice : (q.job === 'fish' ? S.fishPrice : S.medPrice));
+      q.cons = perCapCons;
+      q.surplus = q.prod - q.cons;
+      totProd += q.prod;
+      totCons += q.cons;
+    }
+    var totSurplus = totProd - totCons;
+
+    /* 5) 잉여 → 부채 상환 · 저축, 적자는 신규 대출 */
+    var repaid = 0, savedWanted = 0, borrow = 0;
+    var deficits = [];
+    for (i = 0; i < S.people.length; i++) {
+      var h = S.people[i];
+      var avail = h.surplus - h.interest;   // 이자를 내고 남은 소득
+      if (avail > 0) {
+        var rep = Math.min(h.loan, avail * P.repayShare, h.deposit);
+        if (rep > 0) { h.loan -= rep; h.deposit -= rep; repaid += rep; }
+        var rest = avail - rep;
+        h.wantSave = Math.max(0, rest * P.saveShare);
+        savedWanted += h.wantSave;
+      } else {
+        h.wantSave = 0;
+        deficits.push(h);
+      }
+    }
+    /* 저축은 시중 현금에서 예금으로 옮겨집니다 (M2는 그대로, 현금 비중은 20% 하한) */
+    var room = Math.max(0, S.cash - P.cashFloor * m2());
+    var keepRatio = savedWanted > 0 ? Math.min(1, room / savedWanted) : 0;
+    var saved = 0;
+    for (i = 0; i < S.people.length; i++) {
+      var h2 = S.people[i];
+      var put = h2.wantSave * keepRatio;
+      if (put > 0) { h2.deposit += put; saved += put; }
+      h2.wantSave = 0;
+    }
+    S.cash -= saved;
+    S.reserves += saved;
+    f.save += saved;
+
+    /* 생활비가 모자란 사람은 은행에서 새로 빌립니다 (신용창조 → M2 증가) */
+    for (i = 0; i < deficits.length; i++) {
+      var d = deficits[i];
+      var need = Math.min(d.interest - d.surplus, capacity());
+      if (need > 0) { d.loan += need; d.deposit += need; borrow += need; }
+    }
+    f.newLoan += borrow;
+    f.repay += repaid;
+
+    /* 7) 물가 — 통화 증가율 대비 실질 생산 증가율 + 품목별 수급 */
+    var m2Now = m2();
+    var m2Growth = S.prevM2 > 0 ? (m2Now - S.prevM2) / S.prevM2 : 0;
+    var outGrowth = prevOut > 0 ? (outBase - prevOut) / prevOut : 0;
+    var core = clamp(0.7 * (m2Growth - outGrowth), -0.12, 0.22);
+
+    var gapRice = clamp(riceNeed / Math.max(riceOut, 0.01) - 1, -0.7, 0.9);
+    var gapFish = clamp(fishNeed / Math.max(fishOut, 0.01) - 1, -0.7, 0.9);
+    var gapMed = clamp(medNeed / Math.max(medOut, 0.01) - 1, -0.7, 0.9);
+
+    S.riceRel = clamp(S.riceRel * (1 + 0.07 * gapRice) + (1 - S.riceRel * (1 + 0.07 * gapRice)) * 0.02, 0.55, 1.9);
+    S.fishRel = clamp(S.fishRel * (1 + 0.07 * gapFish) + (1 - S.fishRel * (1 + 0.07 * gapFish)) * 0.02, 0.55, 1.9);
+    S.medRel = clamp(S.medRel * (1 + 0.07 * gapMed) + (1 - S.medRel * (1 + 0.07 * gapMed)) * 0.02, 0.55, 1.9);
+    S.level = clamp(S.level * (1 + core), 0.3, 25);
+    S.ricePrice = clamp(P.riceBase * S.level * S.riceRel, P.riceBase * 0.3, P.riceBase * 20);
+    S.fishPrice = clamp(P.fishBase * S.level * S.fishRel, P.fishBase * 0.3, P.fishBase * 20);
+    S.medPrice = clamp(P.medBase * S.level * S.medRel, P.medBase * 0.3, P.medBase * 20);
+
+    var priceAfter = priceIndex();
+    var dPrice = priceBefore > 0 ? (priceAfter - priceBefore) / priceBefore : 0;
+    var priceNote;
+    if (dPrice > 0.004) {
+      priceNote = '돈(M2)이 물건(생산)보다 많아져 물가가 올랐습니다';
+    } else if (dPrice < -0.004) {
+      priceNote = '물건(생산)이 돈(M2)보다 많아져 물가가 내렸습니다';
+    } else {
+      priceNote = '통화량과 생산이 비슷하게 움직여 물가는 거의 그대로입니다';
+    }
+    if (gapRice < -0.2 || gapFish < -0.2 || gapMed < -0.2) {
+      priceNote += (dPrice > 0.004
+        ? '. 다만 쌀·생선·진료가 남아 값이 내려앉은 몫이 상승을 눌렀습니다'
+        : '. 쌀·생선·진료가 남아 값이 내려앉은 몫도 있습니다');
+    } else if (gapRice > 0.2 || gapFish > 0.2 || gapMed > 0.2) {
+      priceNote += '. 모자란 품목의 값이 뛴 몫도 있습니다';
+    }
+
+    var flowDelta = m2Now - f.openM2;
+    S.stats = {
+      F: F, Sf: Sf, M: c.med,
+      prod: totProd, cons: totCons, surplus: totSurplus,
+      price: priceAfter, prevPrice: priceBefore,
+      dM2: m2Now - S.prevM2, m2Pct: m2Growth,
+      inflPct: priceBefore > 0 ? (priceAfter - priceBefore) / priceBefore : 0,
+      out: outBase, outGrowth: outGrowth, riceOut: riceOut, fishOut: fishOut, medOut: medOut,
+      health: health, shortage: shortage,
+      weather: weather, luck: luck, perCapCons: perCapCons,
+      moneyNote: '', priceNote: priceNote,
+      depInt: f.depInt, loanInt: f.loanInt, saved: f.save, repaid: f.repay,
+      borrowed: f.newLoan, cashOut: f.cashOut, flowDelta: flowDelta,
+      saveWanted: savedWanted
+    };
+
+    S.history.push({
+      turn: S.turn, m2: m2Now, surplus: totSurplus, prod: totProd, cons: totCons,
+      price: priceAfter, debt: loansTotal(), dep: depositsTotal(), F: F, Sf: Sf, M: c.med
+    });
+
+    writeTurnLog();
+    S.prevM2 = m2Now;
+    S.flow = { openM2: m2Now, issue: 0, withdraw: 0, depInt: 0, loanInt: 0, newLoan: 0, repay: 0, save: 0, cashOut: 0 };
+    render();
+  }
+
+  /* ── 기록 ──────────────────────────────────── */
+  function addLog(turn, tone, head, meta) {
+    S.log.unshift({ turn: turn, tone: tone, head: head, meta: meta || '' });
+    if (S.log.length > 40) S.log.length = 40;
+  }
+
+  function writeTurnLog() {
+    var st = S.stats;
+    var f = S.flow;
+    var wPct = Math.round(Math.abs(st.weather - 1) * 100);
+    var lPct = Math.round(Math.abs(st.luck - 1) * 100);
+    var weatherText = st.F <= 0 ? '농부가 없어 쌀은 생산되지 않습니다'
+      : (st.weather > 1.03 ? '쌀 풍작(날씨 ＋' + wPct + '%)'
+        : (st.weather < 0.97 ? '쌀 흉작(날씨 −' + wPct + '%)' : '쌀은 평년작'));
+    var luckText = st.Sf <= 0 ? '어부가 없어 생선은 생산되지 않습니다'
+      : (st.luck > 1.04 ? '생선 풍어(조황 ＋' + lPct + '%)'
+        : (st.luck < 0.96 ? '생선 흉어(조황 −' + lPct + '%)' : '생선은 평년 조황'));
+    var medText = st.M <= 0 ? '의사가 없어 진료가 이뤄지지 않습니다'
+      : '진료 ' + st.medOut.toFixed(1) + '단위 제공';
+    var healthText = st.M > 0
+      ? '건강 효과로 사회 생산 ＋' + Math.round((st.health - 1) * 100) + '%'
+      : '⚠ 의료 공백 — 사회 생산 −' + Math.round((1 - st.health) * 100) + '%';
+
+    var head = '농부 ' + st.F + '·어부 ' + st.Sf + '·의사 ' + st.M + ' — ' + weatherText + ', ' + luckText +
+      '. 생산 ' + won(st.prod) + ' · 소모 ' + won(st.cons) + ' · 잉여 ' + signedWon(st.surplus) + '.';
+
+    var meta = [];
+    meta.push(healthText + ' · ' + medText);
+    var saveLine = '은행 — 예금 이자 ' + signedWon(st.depInt) + '(M2↑) · 대출 이자 ' + signedWon(st.loanInt) +
+      '(소득에서 지불) · 잉여 저축 ' + signedWon(st.saved) + ' · 부채 상환 ' + signedWon(-st.repaid) +
+      (st.borrowed > 0.5 ? ' · 적자 가구 신규 대출 ' + signedWon(st.borrowed) : '');
+    if (st.saveWanted > st.saved + 1) {
+      saveLine += ' (현금 비중이 ' + Math.round(P.cashFloor * 100) + '% 하한에 닿아 ' +
+        won(st.saveWanted - st.saved) + '은 현금으로 남았습니다)';
+    }
+    meta.push(saveLine);
+    meta.push('M2 ' + signedWon(st.flowDelta) + ' = 발행 ' + signedWon(f.issue) +
+      ' ＋ 예금 이자 ' + signedWon(f.depInt) + ' ＋ 신규 대출 ' + signedWon(f.newLoan) +
+      ' − 상환 ' + won(f.repay) + ' − 회수 ' + won(f.withdraw) + ' → M2 ' + won(m2()));
+
+    meta.push('M2 ' + signedPct(st.m2Pct) + ' · 생산 ' + signedPct(st.outGrowth || 0) +
+      ' · 물가 ' + st.price.toFixed(1) + '(' + signedPct(st.inflPct) + ')');
+    meta.push(st.priceNote);
+    if (st.shortage.length) {
+      meta.push('⚠ ' + st.shortage.join('·') + ' 공급이 모자라 1인당 배급이 줄었습니다');
+    }
+    if (st.price > 400) {
+      meta.push('⚠ 하이퍼인플레이션 — 초기화하거나 화폐를 회수해 보세요');
+    }
+
+    var tone = st.surplus >= 0 ? 'up' : 'down';
+    addLog(S.turn, tone, head, meta.join('. ') + '.');
+  }
+
+  /* ── 화면 그리기 ───────────────────────────── */
+  function render() {
+    var st = S.stats;
+    var dep = depositsTotal(), lo = loansTotal();
+    var req = requiredReserves(), exc = excessReserves(), cap = capacity();
+
+    ui.turn.textContent = S.turn + '기';
+    ui.m0.textContent = won(m0());
+    ui.m2.textContent = won(m2());
+    ui.price.textContent = st.price.toFixed(1);
+    ui.surplus.textContent = signedWon(st.surplus);
+    ui.surplus.className = 'hud-v ' + (st.surplus >= 0 ? 'is-up' : 'is-down');
+
+    ui.delta.innerHTML =
+      '<span>M2 <b>' + signedWon(m2() - S.prevM2) + '</b> (' + signedPct(S.prevM2 > 0 ? (m2() - S.prevM2) / S.prevM2 : 0) + ')</span>' +
+      '<span>물가 <b>' + signedPct(st.inflPct) + '</b></span>' +
+      '<span>예금 <b>' + won(dep) + '</b></span>' +
+      '<span>대출 <b>' + won(lo) + '</b></span>' +
+      '<span>기준금리 <b>' + (S.baseRate * 100).toFixed(1) + '%</b></span>';
+
+    /* 은행 패널 */
+    ui.mfM0.textContent = won(m0());
+    ui.mfM2.textContent = won(m2());
+    ui.mfCash.textContent = won(S.cash);
+    ui.mfReserve.textContent = won(S.reserves);
+    ui.mfDep.textContent = won(dep);
+    ui.mfNote.textContent = 'M2 ' + won(m2()) + ' = 시중 현금 ' + won(S.cash) + ' + 은행 예금 ' + won(dep) +
+      '. 본원통화 ' + won(m0()) + ' = 현금 ' + won(S.cash) + ' + 지급준비금 ' + won(S.reserves) +
+      '. 은행은 예금의 ' + Math.round(P.reserveRatio * 100) + '%를 남기고 나머지를 대출해 새 예금을 만듭니다. ' +
+      '현금 비중이 ' + Math.round(P.cashFloor * 100) + '% 아래로 내려가면 저축은 예금으로 덜 들어갑니다.';
+
+    ui.bkDep.textContent = won(dep);
+    ui.bkLoan.textContent = won(lo);
+    ui.bkRes.textContent = won(S.reserves);
+    ui.bkRr.textContent = Math.round(P.reserveRatio * 100) + '%';
+    ui.bkExcess.textContent = '필요 ' + won(req) + ' · 초과 ' + signedWon(exc);
+    ui.bkBase.textContent = (S.baseRate * 100).toFixed(1) + '%';
+    ui.bkDepRate.textContent = (depRate() * 100).toFixed(1) + '%';
+    ui.bkLoanRate.textContent = (loanRate() * 100).toFixed(1) + '%';
+    ui.bkInt.textContent = signedWon(st.depInt) + ' / ' + signedWon(st.loanInt);
+    ui.bkIntSub.textContent = '예금 이자 / 대출 이자';
+    ui.bkCap.textContent = won(cap);
+    ui.bkCapBar.style.width = Math.min(100, dep > 0 ? (cap / dep * 100) : 0).toFixed(1) + '%';
+    ui.bkCapNote.textContent = '초과 지급준비금 ' + signedWon(exc) + ' ÷ 지급준비율 ' +
+      Math.round(P.reserveRatio * 100) + '% = 지금 새로 만들 수 있는 대출 한도입니다. ' +
+      (cap < 1 ? '한도가 다 차서 화폐 발행으로 지급준비금을 늘려야 합니다.' : '');
+
+    var f = S.flow;
+    var fs = f.issue - f.withdraw + f.depInt + f.newLoan - f.repay;
+    ui.bankFlow.textContent = '지난 턴 이후 M2 ' + signedWon(fs) +
+      ' = 발행 ' + signedWon(f.issue) + ' · 회수 ' + signedWon(-f.withdraw) +
+      ' · 예금 이자 ' + signedWon(f.depInt) + ' · 신규 대출 ' + signedWon(f.newLoan) +
+      ' · 상환 ' + signedWon(-f.repay);
+
+    var c = counts();
+    ui.headCount.textContent = '농부 ' + c.farm + ' · 어부 ' + c.fish + ' · 의사 ' + c.med;
+
+    /* 사람 카드 */
+    var maxV = 1;
+    for (var i = 0; i < S.people.length; i++) {
+      maxV = Math.max(maxV, S.people[i].prod, S.people[i].cons);
+    }
+    var cards = S.people.map(function (p) {
+      var jl = JOB_LABEL[p.job];
+      var wProd = Math.max(3, Math.round(p.prod / maxV * 100));
+      var wCons = Math.max(3, Math.round(p.cons / maxV * 100));
+      var net = p.deposit - p.loan;
+      var switches = Object.keys(JOB_LABEL).filter(function (k) { return k !== p.job; })
+        .map(function (k) {
+          return '<button type="button" class="pcard-switch" data-switch="' + p.id + '" data-to="' + k + '">' +
+            JOB_LABEL[k].icon + ' ' + JOB_LABEL[k].to + '</button>';
+        }).join('');
+      return '<article class="pcard" data-job="' + p.job + '">' +
+        '<div class="pcard-top"><span class="pcard-name">' + p.name + '</span>' +
+        '<span class="pcard-job">' + jl.icon + ' ' + jl.job + '</span></div>' +
+        '<div class="prow"><span>생산</span><b>' + won(p.prod) + '</b></div>' +
+        '<div class="pbar pbar-prod"><i style="width:' + wProd + '%"></i></div>' +
+        '<div class="prow"><span>소모</span><b>' + won(p.cons) + '</b></div>' +
+        '<div class="pbar pbar-cons"><i style="width:' + wCons + '%"></i></div>' +
+        '<div class="prow is-sur' + (p.surplus < 0 ? ' is-neg' : '') + '">' +
+        '<span>잉여</span><b>' + signedWon(p.surplus) + '</b></div>' +
+        '<div class="pbank">' +
+        '<span>예금 <b>' + won(p.deposit) + '</b></span>' +
+        '<span>대출 <b>' + won(p.loan) + '</b></span>' +
+        '<span>이자 <b>' + won(p.interest) + '</b></span>' +
+        '<span>순자산 <b class="' + (net >= 0 ? 'is-pos' : 'is-neg') + '">' + signedWon(net) + '</b></span>' +
+        '</div>' +
+        '<div class="pcard-foot"><span class="pcard-switches">' + switches + '</span></div>' +
+        '</article>';
+    }).join('');
+    ui.people.innerHTML = cards;
+
+    /* 사회 전체 */
+    ui.totProd.textContent = won(st.prod);
+    ui.totCons.textContent = won(st.cons);
+    ui.totSur.textContent = signedWon(st.surplus);
+    ui.totSurRow.className = 'tot-row is-sur' + (st.surplus < 0 ? ' is-neg' : '');
+    var consPct = st.prod > 0 ? clamp(st.cons / st.prod * 100, 0, 100) : 0;
+    ui.stackCons.style.width = consPct.toFixed(1) + '%';
+    ui.stackSur.style.width = (st.surplus > 0 ? (100 - consPct).toFixed(1) : 0) + '%';
+    ui.stackSur.className = 'stack-sur' + (st.surplus < 0 ? ' is-neg' : '');
+
+    var notes = [];
+    notes.push('1인당 소모 ' + won(st.perCapCons) + ' · 평균 잉여 ' + signedWon(st.surplus / S.people.length));
+    notes.push('실질 잉여(물가 반영) ' + signedWon(st.surplus / (st.price / 100)));
+    notes.push(st.M > 0
+      ? '의사 ' + st.M + '명 — 건강 효과로 사회 전체 생산 ＋' + Math.round((st.health - 1) * 100) + '%'
+      : '⚠ 의료 공백 — 의사가 0명이어 진료가 멈추고 사회 전체 생산 −' + Math.round((1 - st.health) * 100) + '%');
+    if (st.shortage.length) notes.push('⚠ ' + st.shortage.join('·') + ' 공급 부족 — 먹지 못한(받지 못한) 몫은 소모에 잡히지 않습니다');
+    ui.totNote.textContent = notes.join(' · ') + '.';
+
+    /* 기술 */
+    ui.techRow.textContent = '농업 기술 ×' + S.farmTech.toFixed(2) +
+      ' · 어업 기술 ×' + S.fishTech.toFixed(2) +
+      ' · 의료 기술 ×' + S.medTech.toFixed(2) +
+      ' · 은행 대출 ' + won(lo) + ' · M2 ' + won(m2());
+
+    /* 버튼 상태 */
+    ui.loanBtn.disabled = capacity() < 1;
+    ui.repayBtn.disabled = loansTotal() < 1;
+    ui.withdrawBtn.disabled = S.reserves < 1 || dep < 1;
+
+    /* 경제 일지 */
+    ui.log.innerHTML = S.log.map(function (it) {
+      return '<li class="log-item is-' + it.tone + '">' +
+        '<span class="log-turn">' + (it.turn === 0 ? '시작' : it.turn + '기') + '</span>' +
+        '<div><p class="log-head">' + it.head + '</p>' +
+        (it.meta ? '<p class="log-meta">' + it.meta + '</p>' : '') + '</div></li>';
+    }).join('');
+
+    /* 화면 낭독기용 요약 */
+    ui.sr.textContent = S.turn + '기. M2 ' + won(m2()) + ', 본원통화 ' + won(m0()) +
+      ', 예금 ' + won(dep) + ', 대출 ' + won(lo) + ', 물가 ' + st.price.toFixed(1) +
+      ', 총 생산 ' + won(st.prod) + ', 총 소모 ' + won(st.cons) + ', 잉여 ' + signedWon(st.surplus) + '.';
+
+    drawCharts();
+  }
+
+  /* ── 그래프 ────────────────────────────────── */
+  function chartGeom(el, h) {
+    var w = Math.max(260, Math.round(el.getBoundingClientRect().width || 600));
+    el.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    el.setAttribute('width', w);
+    el.setAttribute('height', h);
+    return { w: w, h: h };
+  }
+  function padRange(arr) {
+    var mn = Math.min.apply(null, arr);
+    var mx = Math.max.apply(null, arr);
+    if (mx - mn < 1e-6) {
+      var d = Math.max(Math.abs(mx) * 0.2, 500);
+      mn -= d; mx += d;
+    } else {
+      var m = (mx - mn) * 0.18;
+      mn -= m; mx += m;
+    }
+    return [mn, mx];
+  }
+  function polyline(vals, X, Y, cls) {
+    var pts = [];
+    for (var i = 0; i < vals.length; i++) {
+      pts.push(X(i).toFixed(1) + ',' + Y(vals[i]).toFixed(1));
+    }
+    if (pts.length === 1) pts.push(pts[0]);
+    return '<polyline class="ln ' + cls + '" points="' + pts.join(' ') + '"/>';
+  }
+
+  function drawCharts() {
+    drawMainChart();
+    drawPriceChart();
+  }
+
+  function drawMainChart() {
+    var el = ui.chartM;
+    if (!el) return;
+    var g = chartGeom(el, 210);
+    var W = g.w, H = g.h;
+    var padL = 46, padR = 46, padT = 16, padB = 24;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var hist = S.history;
+    var n = hist.length;
+    if (!n) { el.innerHTML = ''; return; }
+
+    var m2s = hist.map(function (d) { return d.m2; });
+    var su = hist.map(function (d) { return d.surplus; });
+    var mr = padRange(m2s), sr = padRange(su);
+    function X(i) { return n === 1 ? padL + iw / 2 : padL + (i / (n - 1)) * iw; }
+    function YM(v) { return padT + ih - ((v - mr[0]) / (mr[1] - mr[0])) * ih; }
+    function YS(v) { return padT + ih - ((v - sr[0]) / (sr[1] - sr[0])) * ih; }
+
+    var s = '';
+    for (var gi = 0; gi <= 3; gi++) {
+      var y = padT + (ih * gi / 3);
+      var mv = mr[1] - (mr[1] - mr[0]) * gi / 3;
+      var sv = sr[1] - (sr[1] - sr[0]) * gi / 3;
+      s += '<line class="grid-line" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>';
+      s += '<text x="' + (padL - 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="end">' + shortNum(mv) + '</text>';
+      s += '<text x="' + (W - padR + 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="start">' + Math.round(sv).toLocaleString('ko-KR') + '</text>';
+    }
+
+    var step = Math.max(1, Math.ceil((n - 1) / 5));
+    for (var i = 0; i < n; i += step) {
+      s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + hist[i].turn + '기</text>';
+    }
+
+    s += polyline(m2s, X, YM, 'ln-m2');
+    s += polyline(su, X, YS, 'ln-sur');
+
+    var last = n - 1;
+    s += '<circle class="dot-m2" cx="' + X(last).toFixed(1) + '" cy="' + YM(m2s[last]).toFixed(1) + '" r="3.2"/>';
+    s += '<circle class="dot-sur" cx="' + X(last).toFixed(1) + '" cy="' + YS(su[last]).toFixed(1) + '" r="3.2"/>';
+
+    s += '<text class="cap-m2" x="' + padL + '" y="10" text-anchor="start">M2</text>';
+    s += '<text class="cap-sur" x="' + (W - padR) + '" y="10" text-anchor="end">잉여</text>';
+
+    el.innerHTML = s;
+    el.setAttribute('aria-label',
+      '턴별 추이. ' + S.turn + '기까지 M2 ' + won(m2()) + ', 총 잉여 ' + signedWon(S.stats.surplus) + '.');
+  }
+
+  function drawPriceChart() {
+    var el = ui.chartP;
+    if (!el) return;
+    var g = chartGeom(el, 112);
+    var W = g.w, H = g.h;
+    var padL = 46, padR = 46, padT = 12, padB = 20;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var hist = S.history;
+    var n = hist.length;
+    if (!n) { el.innerHTML = ''; return; }
+
+    var pr = hist.map(function (d) { return d.price; });
+    var range = padRange(pr.concat([100]));
+    function X(i) { return n === 1 ? padL + iw / 2 : padL + (i / (n - 1)) * iw; }
+    function Y(v) { return padT + ih - ((v - range[0]) / (range[1] - range[0])) * ih; }
+
+    var s = '';
+    for (var gi = 0; gi <= 2; gi++) {
+      var y = padT + (ih * gi / 2);
+      s += '<line class="grid-line" x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '"/>';
+      var pv = range[1] - (range[1] - range[0]) * gi / 2;
+      s += '<text x="' + (padL - 7) + '" y="' + (y + 3.2).toFixed(1) + '" text-anchor="end">' + pv.toFixed(0) + '</text>';
+    }
+
+    var step = Math.max(1, Math.ceil((n - 1) / 4));
+    for (var i = 0; i < n; i += step) {
+      s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + hist[i].turn + '기</text>';
+    }
+
+    if (range[0] < 100 && range[1] > 100) {
+      s += '<line class="base-line" x1="' + padL + '" y1="' + Y(100).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + Y(100).toFixed(1) + '"/>';
+    }
+
+    var area = [];
+    for (var k = 0; k < n; k++) area.push(X(k).toFixed(1) + ',' + Y(pr[k]).toFixed(1));
+    var bottom = (padT + ih).toFixed(1);
+    s += '<path class="area-price" d="M' + X(0).toFixed(1) + ',' + bottom + ' L' + area.join(' L') +
+      ' L' + X(n - 1).toFixed(1) + ',' + bottom + ' Z"/>';
+
+    s += polyline(pr, X, Y, 'ln-price');
+    var last = n - 1;
+    s += '<circle class="dot-price" cx="' + X(last).toFixed(1) + '" cy="' + Y(pr[last]).toFixed(1) + '" r="3"/>';
+
+    el.innerHTML = s;
+    el.setAttribute('aria-label', '턴별 물가지수. 지금 ' + S.stats.price.toFixed(1) + '.');
+  }
+
+  /* ── 중앙은행 · 은행 동작 ──────────────────── */
+  function issue() {
+    var amt = P.issue;
+    var toReserve = Math.round(amt * (1 - P.cashShare));
+    var toCash = amt - toReserve;
+    S.reserves += toReserve;
+    S.cash += toCash;
+    addDeposits(toReserve);
+    S.flow.issue += amt;
+    addLog(S.turn, 'note', '중앙은행이 ' + won(amt) + '을 새로 발행했습니다.',
+      '은행 지급준비금 ' + won(toReserve) + '과 시중 현금 ' + won(toCash) + '(으)로 나뉘어 들어갔습니다. ' +
+      '예금도 ' + won(toReserve) + ' 늘어 M2 ' + won(m2()) + ', 본원통화 ' + won(m0()) +
+      ', 대출 여력 ' + won(capacity()) + '. 생산이 그대로면 다음 턴 물가가 밀려 올라갑니다.');
+    render();
+  }
+
+  function withdraw() {
+    var amt = Math.min(P.issue, S.reserves / (1 - P.cashShare), S.cash / P.cashShare, depositsTotal());
+    if (amt < 1) {
+      addLog(S.turn, 'note', '회수할 돈이 남아 있지 않습니다.',
+        '지급준비금 ' + won(S.reserves) + ' · 시중 현금 ' + won(S.cash) + ' · 예금 ' + won(depositsTotal()) + '.');
+      render();
+      return;
+    }
+    var fromReserve = Math.round(amt * (1 - P.cashShare));
+    var fromCash = amt - fromReserve;
+    var taken = reduceDeposits(fromReserve);
+    S.reserves -= taken;
+    S.cash -= fromCash;
+    var total = taken + fromCash;
+    S.flow.withdraw += total;
+    addLog(S.turn, 'note', '중앙은행이 ' + won(total) + '을 거두어들였습니다.',
+      '지급준비금 ' + won(taken) + '과 시중 현금 ' + won(fromCash) + '이 함께 줄어 M2가 ' + won(m2()) +
+      '이 되었습니다. 대출 여력 ' + won(capacity()) + '. 돈이 줄면 다음 턴 물가가 내려앉습니다.');
+    render();
+  }
+
+  function newLoan() {
+    var cap = capacity();
+    var amt = Math.min(P.loanStep, cap);
+    if (amt < 1) {
+      addLog(S.turn, 'note', '대출 여력이 없습니다.',
+        '초과 지급준비금 ' + signedWon(excessReserves()) + '로는 새 대출을 만들 수 없습니다. 화폐를 발행해 지급준비금을 늘려 보세요.');
+      render();
+      return;
+    }
+    addBoth(amt, amt);
+    S.flow.newLoan += amt;
+    addLog(S.turn, 'note', '은행이 새 대출 ' + won(amt) + '을 실행했습니다.',
+      '대출과 함께 새 예금 ' + won(amt) + '이 만들어져 M2가 ' + won(m2()) + '(으)로 늘었습니다 — 신용창조. ' +
+      '대출 여력은 ' + won(capacity()) + ' 남았습니다.');
+    render();
+  }
+
+  function repayLoans() {
+    var amt = Math.min(P.loanStep, loansTotal());
+    if (amt < 1) {
+      addLog(S.turn, 'note', '갚을 대출이 없습니다.', '가계·기업 대출은 ' + won(loansTotal()) + '입니다.');
+      render();
+      return;
+    }
+    var done = repayPairs(amt);
+    S.flow.repay += done;
+    addLog(S.turn, 'note', '대출 ' + won(done) + '을 갚았습니다.',
+      '차입자의 예금과 은행의 대출이 함께 줄어 M2가 ' + won(m2()) + '(으)로 줄었습니다. 남은 대출 ' + won(loansTotal()) + '.');
+    render();
+  }
+
+  function changeRate(dir) {
+    var before = S.baseRate;
+    S.baseRate = clamp(Math.round((S.baseRate + dir * P.rateStep) * 1000) / 1000, P.rateMin, P.rateMax);
+    if (S.baseRate === before) {
+      addLog(S.turn, 'note', '기준금리는 이미 ' + (S.baseRate * 100).toFixed(1) + '%입니다.',
+        '금리는 ' + (P.rateMin * 100).toFixed(1) + '%에서 ' + (P.rateMax * 100).toFixed(1) + '% 사이에서 움직입니다.');
+      render();
+      return;
+    }
+    addLog(S.turn, 'note', '기준금리를 ' + (S.baseRate * 100).toFixed(1) + '%로 ' + (dir > 0 ? '올렸습니다' : '내렸습니다') + '.',
+      '예금 금리 ' + (depRate() * 100).toFixed(1) + '% · 대출 금리 ' + (loanRate() * 100).toFixed(1) + '%. ' +
+      (dir > 0
+        ? '대출 이자 부담이 커져 부채가 빨리 불고, 예금 이자도 커져 M2가 더 빨리 늘어납니다.'
+        : '대출 이자 부담이 줄어 빚 갚기가 쉬워지고, 예금 이자도 줄어 M2 증가가 느려집니다.'));
+    render();
+  }
+
+  function invest(job) {
+    var amt = Math.min(P.techCost, capacity());
+    var label = job === 'farm' ? '농업' : (job === 'fish' ? '어업' : '의료·서비스');
+    if (amt < P.techCost - 0.5) {
+      addLog(S.turn, 'note', label + ' 기술 투자를 하지 못했습니다.',
+        '대출 여력이 ' + won(capacity()) + '뿐이라 ' + won(P.techCost) + ' 대출을 만들 수 없습니다. 화폐를 발행해 지급준비금을 늘려 보세요.');
+      render();
+      return;
+    }
+    if (job === 'farm') S.farmTech += P.techGain;
+    else if (job === 'fish') S.fishTech += P.techGain;
+    else S.medTech += P.techGain;
+    addLoansToJob(job, amt);
+    addDeposits(amt);
+    S.flow.newLoan += amt;
+    var tech = job === 'farm' ? S.farmTech : (job === 'fish' ? S.fishTech : S.medTech);
+    addLog(S.turn, 'note', label + ' 기술에 ' + won(amt) + '을 투자했습니다.',
+      '은행 대출로 마련해 대출과 예금이 함께 늘고 M2가 ' + won(m2()) + '이 되었습니다(신용창조). 기술 ×' +
+      tech.toFixed(2) + ' — 다음 턴부터 생산량이 늘어 물가를 누르는 힘이 생깁니다.');
+    render();
+  }
+
+  function switchJob(id, to) {
+    var p = S.people[id];
+    if (!p || !JOB_LABEL[to]) return;
+    p.job = to;
+    var c = counts();
+    addLog(S.turn, 'note', p.name + ' — ' + JOB_LABEL[to].job + '로 전직했습니다.',
+      '이제 농부 ' + c.farm + '명·어부 ' + c.fish + '명·의사 ' + c.med + '명. ' +
+      (c.med === 0
+        ? '의사가 0명이 되어 다음 턴부터 의료 공백으로 사회 전체 생산이 떨어집니다.'
+        : '한쪽으로 몰리면 땅과 바다의 한계 생산성이 떨어져 다음 턴 생산과 값이 달라집니다.'));
+    render();
+  }
+
+  /* ── 자동 진행 ─────────────────────────────── */
+  function startAuto() {
+    if (timer) return;
+    timer = setInterval(function () { step(false); }, P.autoMs);
+    ui.auto.setAttribute('aria-pressed', 'true');
+    ui.autoLabel.textContent = '일시정지';
+  }
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (ui.auto) {
+      ui.auto.setAttribute('aria-pressed', 'false');
+      ui.autoLabel.textContent = '자동 진행';
+    }
+  }
+
+  /* ── 연결 ──────────────────────────────────── */
+  function bind() {
+    ui = {
+      turn: document.getElementById('hud-turn'),
+      m0: document.getElementById('hud-m0'),
+      m2: document.getElementById('hud-m2'),
+      price: document.getElementById('hud-price'),
+      surplus: document.getElementById('hud-surplus'),
+      delta: document.getElementById('hud-delta'),
+      people: document.getElementById('people'),
+      headCount: document.getElementById('head-count'),
+      totProd: document.getElementById('tot-prod'),
+      totCons: document.getElementById('tot-cons'),
+      totSur: document.getElementById('tot-sur'),
+      totSurRow: document.getElementById('tot-sur-row'),
+      stackCons: document.getElementById('stack-cons'),
+      stackSur: document.getElementById('stack-sur'),
+      totNote: document.getElementById('tot-note'),
+      mfM0: document.getElementById('mf-m0'),
+      mfM2: document.getElementById('mf-m2'),
+      mfCash: document.getElementById('mf-cash'),
+      mfReserve: document.getElementById('mf-reserve'),
+      mfDep: document.getElementById('mf-dep'),
+      mfNote: document.getElementById('mf-note'),
+      bkDep: document.getElementById('bk-dep'),
+      bkLoan: document.getElementById('bk-loan'),
+      bkRes: document.getElementById('bk-res'),
+      bkRr: document.getElementById('bk-rr'),
+      bkExcess: document.getElementById('bk-excess'),
+      bkBase: document.getElementById('bk-base'),
+      bkDepRate: document.getElementById('bk-deprate'),
+      bkLoanRate: document.getElementById('bk-loanrate'),
+      bkInt: document.getElementById('bk-int'),
+      bkIntSub: document.getElementById('bk-int-sub'),
+      bkCap: document.getElementById('bk-cap'),
+      bkCapBar: document.getElementById('bk-capbar'),
+      bkCapNote: document.getElementById('bk-capnote'),
+      bankFlow: document.getElementById('bank-flow'),
+      loanBtn: document.getElementById('pol-loan'),
+      repayBtn: document.getElementById('pol-repay'),
+      withdrawBtn: document.getElementById('pol-withdraw'),
+      techRow: document.getElementById('tech-row'),
+      chartM: document.getElementById('chart-main'),
+      chartP: document.getElementById('chart-price'),
+      log: document.getElementById('log'),
+      auto: document.getElementById('btn-auto'),
+      autoLabel: document.getElementById('btn-auto-label'),
+      sr: document.getElementById('sr-turn')
+    };
+
+    document.getElementById('btn-next').addEventListener('click', function () { step(false); });
+    ui.auto.addEventListener('click', function () {
+      if (timer) stopAuto(); else startAuto();
+    });
+    document.getElementById('btn-reset').addEventListener('click', reset);
+
+    document.getElementById('pol-issue').addEventListener('click', issue);
+    ui.withdrawBtn.addEventListener('click', withdraw);
+    ui.loanBtn.addEventListener('click', newLoan);
+    ui.repayBtn.addEventListener('click', repayLoans);
+    document.getElementById('pol-rate-down').addEventListener('click', function () { changeRate(-1); });
+    document.getElementById('pol-rate-up').addEventListener('click', function () { changeRate(1); });
+    document.getElementById('pol-farm').addEventListener('click', function () { invest('farm'); });
+    document.getElementById('pol-fish').addEventListener('click', function () { invest('fish'); });
+    document.getElementById('pol-med').addEventListener('click', function () { invest('med'); });
+
+    ui.people.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== ui.people) {
+        if (t.getAttribute && t.getAttribute('data-switch') !== null) {
+          switchJob(parseInt(t.getAttribute('data-switch'), 10), t.getAttribute('data-to'));
+          return;
+        }
+        t = t.parentNode;
+      }
+    });
+
+    var rt = null;
+    window.addEventListener('resize', function () {
+      if (rt) clearTimeout(rt);
+      rt = setTimeout(drawCharts, 160);
+    });
+    window.addEventListener('load', drawCharts);
+  }
+
+  /* ── 시작 ──────────────────────────────────── */
+  bind();
+  reset();
+})();
+</script>
+
+</body>
+</html>
