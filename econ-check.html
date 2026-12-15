@@ -456,7 +456,7 @@
         <div class="bk-cell"><span class="bk-k">기준금리</span><b id="bk-base">3.0%</b></div>
         <div class="bk-cell"><span class="bk-k">예금 금리</span><b id="bk-deprate">3.0%</b></div>
         <div class="bk-cell"><span class="bk-k">대출 금리</span><b id="bk-loanrate">4.5%</b></div>
-        <div class="bk-cell"><span class="bk-k">이번 턴 이자</span><b id="bk-int">＋₩0</b><small id="bk-int-sub">예금 이자 / 대출 이자</small></div>
+        <div class="bk-cell"><span class="bk-k">이번 턴 예금 이자</span><b id="bk-int">＋₩0</b><small id="bk-int-sub">대출 이자 ＋₩0</small></div>
       </div>
 
       <div class="bank-bar">
@@ -1024,6 +1024,7 @@
     }
 
     var flowDelta = m2Now - f.openM2;
+    var lastFlow = { issue: f.issue, withdraw: f.withdraw, depInt: f.depInt, newLoan: f.newLoan, repay: f.repay };
     S.stats = {
       F: F, Sf: Sf, M: c.med,
       prod: totProd, cons: totCons, surplus: totSurplus,
@@ -1036,7 +1037,8 @@
       moneyNote: '', priceNote: priceNote,
       depInt: f.depInt, loanInt: f.loanInt, saved: f.save, repaid: f.repay,
       borrowed: f.newLoan, cashOut: f.cashOut, flowDelta: flowDelta,
-      saveWanted: savedWanted
+      saveWanted: savedWanted, lastFlow: lastFlow,
+      lastPct: f.openM2 > 0 ? flowDelta / f.openM2 : 0
     };
 
     S.history.push({
@@ -1118,7 +1120,7 @@
     ui.surplus.className = 'hud-v ' + (st.surplus >= 0 ? 'is-up' : 'is-down');
 
     ui.delta.innerHTML =
-      '<span>M2 <b>' + signedWon(m2() - S.prevM2) + '</b> (' + signedPct(S.prevM2 > 0 ? (m2() - S.prevM2) / S.prevM2 : 0) + ')</span>' +
+      '<span>M2 <b>' + signedWon(st.flowDelta) + '</b> (' + signedPct(st.lastPct) + ')</span>' +
       '<span>물가 <b>' + signedPct(st.inflPct) + '</b></span>' +
       '<span>예금 <b>' + won(dep) + '</b></span>' +
       '<span>대출 <b>' + won(lo) + '</b></span>' +
@@ -1143,8 +1145,8 @@
     ui.bkBase.textContent = (S.baseRate * 100).toFixed(1) + '%';
     ui.bkDepRate.textContent = (depRate() * 100).toFixed(1) + '%';
     ui.bkLoanRate.textContent = (loanRate() * 100).toFixed(1) + '%';
-    ui.bkInt.textContent = signedWon(st.depInt) + ' / ' + signedWon(st.loanInt);
-    ui.bkIntSub.textContent = '예금 이자 / 대출 이자';
+    ui.bkInt.textContent = signedWon(st.depInt);
+    ui.bkIntSub.textContent = '대출 이자 ' + signedWon(st.loanInt);
     ui.bkCap.textContent = won(cap);
     ui.bkCapBar.style.width = Math.min(100, dep > 0 ? (cap / dep * 100) : 0).toFixed(1) + '%';
     ui.bkCapNote.textContent = '초과 지급준비금 ' + signedWon(exc) + ' ÷ 지급준비율 ' +
@@ -1152,11 +1154,14 @@
       (cap < 1 ? '한도가 다 차서 화폐 발행으로 지급준비금을 늘려야 합니다.' : '');
 
     var f = S.flow;
-    var fs = f.issue - f.withdraw + f.depInt + f.newLoan - f.repay;
-    ui.bankFlow.textContent = '지난 턴 이후 M2 ' + signedWon(fs) +
-      ' = 발행 ' + signedWon(f.issue) + ' · 회수 ' + signedWon(-f.withdraw) +
-      ' · 예금 이자 ' + signedWon(f.depInt) + ' · 신규 대출 ' + signedWon(f.newLoan) +
-      ' · 상환 ' + signedWon(-f.repay);
+    var pending = Math.abs(f.issue) + Math.abs(f.withdraw) + Math.abs(f.newLoan) + Math.abs(f.repay);
+    var src = (pending > 0.5 || !st.lastFlow) ? f : st.lastFlow;
+    var label = (pending > 0.5 || !st.lastFlow) ? '지난 턴 이후' : '이번 턴';
+    var fs = src.issue - src.withdraw + src.depInt + src.newLoan - src.repay;
+    ui.bankFlow.textContent = label + ' M2 ' + signedWon(fs) +
+      ' = 발행 ' + signedWon(src.issue) + ' · 회수 ' + signedWon(-src.withdraw) +
+      ' · 예금 이자 ' + signedWon(src.depInt) + ' · 신규 대출 ' + signedWon(src.newLoan) +
+      ' · 상환 ' + signedWon(-src.repay);
 
     var c = counts();
     ui.headCount.textContent = '농부 ' + c.farm + ' · 어부 ' + c.fish + ' · 의사 ' + c.med;
