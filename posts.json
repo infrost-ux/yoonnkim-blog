@@ -1,5 +1,19 @@
 [
   {
+    "id": "post-1798073893677",
+    "type": "photo",
+    "title": "고요함",
+    "author": "김",
+    "tag": "일상",
+    "date": "2026-12-24",
+    "summary": "1장의 사진",
+    "rawBody": "",
+    "photos": [
+      "images/img-1798073888558-0.jpg"
+    ],
+    "videos": []
+  },
+  {
     "id": "post-1796954448301",
     "type": "photo",
     "title": "시작과 끝",
