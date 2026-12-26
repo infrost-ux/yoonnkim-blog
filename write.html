@@ -756,7 +756,7 @@ function sha256(ascii) {
 }
 
 const SALT = "yoonnkim_secret_salt_2026";
-const ENC_HEX = "137e66cb6c484d9c4c3f5463f91066b8fb438ba56572a301fa1e95bbb5c63280095beb8a51b8c46d";
+const ENC_HEX = "137e66cb44765bb526306369c5085681f919d8c3524bbc0ffe08a08ba7b81b841d58efde46fcb645";
 const ENC_BYTES = ENC_HEX.match(/.{1,2}/g).map(byte => parseInt(byte, 16));
 
 function decryptToken(pin) {
